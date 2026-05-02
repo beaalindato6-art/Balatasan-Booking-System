@@ -1,5 +1,6 @@
+
 import Image from "next/image";
-import { Users, PhilippinePeso, ArrowRight } from "lucide-react";
+import { Users, PhilippinePeso, ArrowRight, Eye } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -47,6 +48,7 @@ export function RoomCard({ room }: RoomCardProps) {
       <CardFooter>
         <Link href={`/accommodations/${room.id}`} className="w-full">
           <Button className="w-full gap-2 group-hover:bg-primary/90">
+            <Eye className="h-4 w-4" />
             View Details
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </Button>

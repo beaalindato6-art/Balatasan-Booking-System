@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Navbar } from "@/components/navbar";
@@ -14,7 +15,11 @@ import {
   MoreVertical,
   Check,
   X,
-  Eye
+  Eye,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
 } from "lucide-react";
 import { 
   Table, 
@@ -119,16 +124,20 @@ export default function AdminDashboard() {
                     </TableCell>
                     <TableCell className="font-bold text-primary">{booking.amount}</TableCell>
                     <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon"><MoreVertical className="h-4 w-4" /></Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-40">
-                          <DropdownMenuItem className="gap-2"><Eye className="h-4 w-4" /> Details</DropdownMenuItem>
-                          <DropdownMenuItem className="gap-2 text-green-600"><Check className="h-4 w-4" /> Confirm</DropdownMenuItem>
-                          <DropdownMenuItem className="gap-2 text-destructive"><X className="h-4 w-4" /> Cancel</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <div className="flex justify-end gap-2">
+                        <Button variant="ghost" size="icon" className="h-8 w-8" title="View Details">
+                          <Eye className="h-4 w-4 text-blue-500" />
+                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-40">
+                            <DropdownMenuItem className="gap-2 text-green-600"><Check className="h-4 w-4" /> Confirm</DropdownMenuItem>
+                            <DropdownMenuItem className="gap-2 text-destructive"><X className="h-4 w-4" /> Cancel</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

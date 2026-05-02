@@ -1,5 +1,6 @@
+
 import Image from "next/image";
-import { Clock, PhilippinePeso, ArrowRight } from "lucide-react";
+import { Clock, PhilippinePeso, ArrowRight, Eye } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -51,6 +52,7 @@ export function TourCard({ tour }: TourCardProps) {
       <CardFooter>
         <Link href={`/tours/${tour.id}`} className="w-full">
           <Button variant="outline" className="w-full gap-2 border-primary/20 hover:border-primary/50 hover:bg-primary/5">
+            <Eye className="h-4 w-4" />
             Details
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </Button>

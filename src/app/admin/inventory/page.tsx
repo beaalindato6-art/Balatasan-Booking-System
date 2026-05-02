@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -7,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Wand2, Loader2, Save, Trash2, Image as ImageIcon } from "lucide-react";
+import { Plus, Wand2, Loader2, Save, Trash2, Image as ImageIcon, Eye } from "lucide-react";
 import { adminContentGenerator } from "@/ai/flows/admin-content-generator";
 import { useToast } from "@/hooks/use-toast";
 
@@ -197,6 +198,9 @@ export default function AdminInventoryPage() {
                         {activeTab === "rooms" ? `Cottage #${i}` : `Tour Package #${i}`}
                       </span>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon" className="h-7 w-7" title="View Details">
+                          <Eye className="h-3.5 w-3.5 text-blue-500" />
+                        </Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7"><Plus className="h-3 w-3" /></Button>
                         <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"><Trash2 className="h-3 w-3" /></Button>
                       </div>
