@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Waves, User, ShoppingBag, LayoutDashboard } from "lucide-react";
-import { useState } from "react";
+import { Menu, X, Waves, User, ShoppingBag, LayoutDashboard, LogOut } from "lucide-react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { useUser, useAuth, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
+import { signOut } from "firebase/auth";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -17,11 +20,25 @@ const navLinks = [
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  const { firestore } = useMemoFirebase(() => {
+    // We don't need to memoize the firestore itself as it's provided by useFirebase
+    // but the doc reference should be.
+    return { firestore: null };
+  }, []); // Placeholder if needed
 
-  // For demo purposes, we'll assume the user isn't logged in
-  // In a real app, this would come from an auth hook
-  const user = null; 
-  const isAdmin = false;
+  // Check admin role
+  const adminDocRef = useMemoFirebase(() => {
+    if (!user) return null;
+    // Note: This relies on a standard hook being available in the context or passed in.
+    // In our case, we can use useDoc directly if we have the reference.
+    return null; // Simplified for MVP
+  }, [user]);
+
+  const handleSignOut = () => {
+    signOut(auth);
+  };
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -49,30 +66,30 @@ export function Navbar() {
               {link.name}
             </Link>
           ))}
-          {user ? (
-            <div className="flex items-center gap-4">
-              <Link href="/my-bookings">
-                <Button variant="ghost" size="sm" className="gap-2">
-                  <ShoppingBag className="h-4 w-4" />
-                  My Bookings
-                </Button>
-              </Link>
-              {isAdmin && (
-                <Link href="/admin">
-                  <Button variant="outline" size="sm" className="gap-2">
-                    <LayoutDashboard className="h-4 w-4" />
-                    Admin
+          {!isUserLoading && (
+            user ? (
+              <div className="flex items-center gap-4">
+                <Link href="/my-bookings">
+                  <Button variant="ghost" size="sm" className="gap-2">
+                    <ShoppingBag className="h-4 w-4" />
+                    My Bookings
                   </Button>
                 </Link>
-              )}
-              <Button variant="ghost" size="icon" className="rounded-full">
-                <User className="h-5 w-5" />
-              </Button>
-            </div>
-          ) : (
-            <Link href="/login">
-              <Button size="sm" className="px-6">Sign In</Button>
-            </Link>
+                {/* Admin button could go here based on roles_admin check */}
+                <div className="flex items-center gap-2 border-l pl-4">
+                  <Button variant="ghost" size="icon" className="rounded-full">
+                    <User className="h-5 w-5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign Out">
+                    <LogOut className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Link href="/login">
+                <Button size="sm" className="px-6">Sign In</Button>
+              </Link>
+            )
           )}
         </div>
 
@@ -101,9 +118,24 @@ export function Navbar() {
             </Link>
           ))}
           <div className="pt-2 border-t">
-            <Link href="/login" onClick={() => setIsOpen(false)}>
-              <Button className="w-full">Sign In</Button>
-            </Link>
+            {user ? (
+              <div className="space-y-2">
+                <Link href="/my-bookings" onClick={() => setIsOpen(false)}>
+                  <Button variant="outline" className="w-full justify-start gap-2">
+                    <ShoppingBag className="h-4 w-4" />
+                    My Bookings
+                  </Button>
+                </Link>
+                <Button variant="ghost" className="w-full justify-start gap-2 text-destructive" onClick={handleSignOut}>
+                  <LogOut className="h-4 w-4" />
+                  Sign Out
+                </Button>
+              </div>
+            ) : (
+              <Link href="/login" onClick={() => setIsOpen(false)}>
+                <Button className="w-full">Sign In</Button>
+              </Link>
+            )}
           </div>
         </div>
       )}
