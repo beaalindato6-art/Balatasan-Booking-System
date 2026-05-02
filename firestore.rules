@@ -1,0 +1,122 @@
+/**
+ * BALATASAN BEACH RESORT SECURITY RULES
+ * 
+ * Core Philosophy:
+ * This ruleset implements a hybrid security model. Public catalog data (Rooms and Tours) is 
+ * globally readable but restricted to administrative write access. Personal data (Bookings) 
+ * follows a strict user-ownership model where users can only manage their own records, 
+ * while administrators maintain oversight.
+ * 
+ * Data Structure:
+ * - /rooms/{roomId}: Public catalog of accommodations.
+ * - /tours/{tourId}: Public catalog of resort activities.
+ * - /users/{userId}/bookings/{bookingId}: Private user-specific reservation records.
+ * - /roles_admin/{adminId}: System collection for identifying administrative accounts.
+ * 
+ * Key Security Decisions:
+ * - DBAC (Database-Backed Access Control): Admin privileges are determined by the existence 
+ *   of a UID-keyed document in the `/roles_admin` collection.
+ * - Path-Based Authorization: User bookings are nested under the user's UID to provide 
+ *   inherent isolation and efficient list operations.
+ * - Prototyping Flexibility: While authorization is strictly enforced based on identity and 
+ *   ownership, data schemas are kept flexible to support rapid development.
+ * 
+ * Denormalization for Authorization:
+ * - The `userId` is denormalized both into the path and as a field within Booking documents 
+ *   to ensure relational integrity and permit simple, fast ownership checks.
+ */
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- HELPER FUNCTIONS ---
+
+    /**
+     * @description Checks if the request is from an authenticated user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Determines if the authenticated user has administrative privileges 
+     * by checking the /roles_admin collection.
+     */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /**
+     * @description Checks if the authenticated user's UID matches the provided userId.
+     * @param userId The UID to verify ownership against.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Verifies ownership and ensures the document exists for destructive operations.
+     * @param userId The UID to verify ownership against.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for the public catalog of rooms. Read access is public, but writes require admin status.
+     * @path /rooms/{roomId}
+     * @allow get, list (public), create (admin)
+     * @deny create (non-admin), update (non-admin)
+     * @principle Public Read with Admin-Only Writes.
+     */
+    match /rooms/{roomId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Rules for the public catalog of tours. Read access is public, but writes require admin status.
+     * @path /tours/{tourId}
+     * @allow get, list (public), create (admin)
+     * @deny create (non-admin), delete (non-admin)
+     * @principle Public Read with Admin-Only Writes.
+     */
+    match /tours/{tourId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Rules for user-specific bookings. Securely scoped to the owner and resort administrators.
+     * @path /users/{userId}/bookings/{bookingId}
+     * @allow create (owner + userId match), update (owner/admin + immutable userId), delete (owner/admin)
+     * @deny create (mismatched userId), update (changing userId)
+     * @principle Ownership-based access with relational integrity validation and admin override.
+     */
+    match /users/{userId}/bookings/{bookingId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      
+      // On create, the internal userId field must match the user's UID and the path segment.
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      
+      // On update, check existence and ensure the userId field is never changed.
+      allow update: if (isOwner(userId) || isAdmin()) && resource != null && request.resource.data.userId == resource.data.userId;
+      
+      allow delete: if (isExistingOwner(userId) || (isAdmin() && resource != null));
+    }
+
+    /**
+     * @description System-level role management. Only existing admins can grant admin roles.
+     * @path /roles_admin/{adminId}
+     * @allow get, list, create, update, delete (admin only)
+     * @deny all (non-authenticated or non-admin)
+     * @principle Database-Backed Access Control (DBAC).
+     */
+    match /roles_admin/{adminId} {
+      allow get, list, create, update, delete: if isAdmin();
+    }
+  }
+}

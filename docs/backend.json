@@ -1,0 +1,211 @@
+{
+  "entities": {
+    "Room": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Room",
+      "type": "object",
+      "description": "Represents a bookable accommodation unit available at Balatasan Beach Resort.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Room entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the room or accommodation type (e.g., 'Cottage', 'Glamping Tent')."
+        },
+        "price": {
+          "type": "number",
+          "description": "The nightly price of the room in local currency."
+        },
+        "capacity": {
+          "type": "number",
+          "description": "The maximum number of guests that can be accommodated in the room."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL to an image of the room, typically hosted in Firebase Storage.",
+          "format": "uri"
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the room, its amenities, and unique features."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "price",
+        "capacity",
+        "imageUrl",
+        "description"
+      ]
+    },
+    "Tour": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Tour",
+      "type": "object",
+      "description": "Represents a bookable tour package offered by Balatasan Beach Resort.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Tour entity."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the tour package (e.g., 'Island Hopping', 'Waterfall Expedition')."
+        },
+        "pricePerPerson": {
+          "type": "number",
+          "description": "The price of the tour per person in local currency."
+        },
+        "duration": {
+          "type": "string",
+          "description": "The typical duration of the tour (e.g., 'Half-day', 'Full-day', '3 hours')."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "pricePerPerson",
+        "duration"
+      ]
+    },
+    "Booking": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Booking",
+      "type": "object",
+      "description": "Represents a guest's reservation for a room or a tour package.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Booking entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the unique identifier of the user who made the booking, sourced from an external authentication system like Firebase Auth. (Relationship: User 1:N Booking)"
+        },
+        "itemId": {
+          "type": "string",
+          "description": "Reference to the unique identifier of the booked item, which can be either a Room or a Tour. (Relationship: Room/Tour 1:N Booking)"
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The start date of the booking period for a room, or the specific date of the tour.",
+          "format": "date"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The end date of the booking period for a room. For single-day tours, this may be identical to startDate.",
+          "format": "date"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the booking (e.g., 'Pending', 'Confirmed', 'Cancelled')."
+        },
+        "totalPrice": {
+          "type": "number",
+          "description": "The total calculated price for the entire booking, including all items and applicable fees."
+        },
+        "guestName": {
+          "type": "string",
+          "description": "The full name of the guest making the booking."
+        },
+        "contactNumber": {
+          "type": "string",
+          "description": "The contact number provided by the guest for communication."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "itemId",
+        "startDate",
+        "endDate",
+        "status",
+        "totalPrice",
+        "guestName",
+        "contactNumber"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/rooms/{roomId}",
+        "definition": {
+          "entityName": "Room",
+          "schema": {
+            "$ref": "#/backend/entities/Room"
+          },
+          "description": "Publicly accessible collection for all bookable rooms available at the resort. Each document contains room-specific details like name, price, capacity, image URL, and description. Guests have read-only access. Write operations (create, update, delete) are restricted to administrators.",
+          "params": [
+            {
+              "name": "roomId",
+              "description": "The unique identifier for a specific room or accommodation unit."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/tours/{tourId}",
+        "definition": {
+          "entityName": "Tour",
+          "schema": {
+            "$ref": "#/backend/entities/Tour"
+          },
+          "description": "Publicly accessible collection for all bookable tour packages offered by the resort. Each document includes details like title, price per person, and duration. Guests have read-only access. Write operations are restricted to administrators.",
+          "params": [
+            {
+              "name": "tourId",
+              "description": "The unique identifier for a specific tour package."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/bookings/{bookingId}",
+        "definition": {
+          "entityName": "Booking",
+          "schema": {
+            "$ref": "#/backend/entities/Booking"
+          },
+          "description": "Private collection storing individual booking records specific to each user. The path structure `/users/{userId}/bookings/{bookingId}` ensures that the `userId` in the path must match the `request.auth.uid` for authorization, supporting ownership-based access. Each document includes denormalized `userId`, `itemId`, `startDate`, `endDate`, `status`, `totalPrice`, `guestName`, and `contactNumber`. This design guarantees Authorization Independence for individual users to manage their own bookings, and provides efficient query patterns (QAPs) for user-specific lists. Administrators can also access these documents.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who made the booking, sourced from Firebase Authentication. Used for path-based authorization."
+            },
+            {
+              "name": "bookingId",
+              "description": "The unique identifier for a specific booking record within a user's collection."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{adminId}",
+        "definition": {
+          "entityName": "AdminRole",
+          "schema": {
+            "$ref": "#/backend/entities/AdminRole"
+          },
+          "description": "A system-level collection used for Database-Backed Access Control (DBAC). The document ID (`adminId`) is the Firebase Authentication UID of a user granted administrative privileges. The mere existence of a document at this path signifies an 'admin' role. This allows for Authorization Independence as admin checks do not require `get()` calls on user profiles or parent documents. Note: `AdminRole` is an implicit system entity for role management, and its schema is typically minimal (e.g., an empty object `{}`) and not explicitly defined within the provided `backend.entities` list.",
+          "params": [
+            {
+              "name": "adminId",
+              "description": "The unique identifier (UID) of a user who holds the administrative role."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed following the core principles of Authorization Independence, Structural Segregation, and DBAC. It ensures clear, debuggable security rules and supports real-time features.\n\n**Authorization Independence:**\n1.  **Rooms and Tours:** These are publicly readable for guests and editable only by administrators. Authorization for admin access (`allow write: if get(/databases/$(database)/documents/roles_admin/$(request.auth.uid)).exists();`) relies on a simple existence check in the dedicated `/roles_admin` collection. This check is atomic and does not involve hierarchical dependencies on parent documents, fulfilling Authorization Independence.\n2.  **Bookings:** User-specific bookings are stored under `/users/{userId}/bookings/{bookingId}`. The `userId` in the path segment directly corresponds to the `request.auth.uid` of the authenticated user. This denormalized authorization context in the path, combined with the `userId` field within the `Booking` document itself, allows for extremely simple and robust security rules: `allow read, write: if request.auth.uid == userId;`. This completely avoids `get()` calls on parent `User` documents and enables atomic operations for booking creation and management.\n\n**QAPs (Rules are not Filters):**\n1.  **Rooms and Tours:** The collections `/rooms` and `/tours` have a homogeneous security posture: public read. Therefore, `list` operations on these collections are secure by default, as all documents are intended to be public. Rules do not filter results post-query.\n2.  **User Bookings:** For a logged-in user, querying their bookings is done via `/users/$(request.auth.uid)/bookings`. The security rules ensure that `list` operations on this path are inherently limited to the current user's documents, matching the `userId` wildcard in the path with `request.auth.uid`. This design naturally supports secure and efficient `list` operations without requiring rules to filter a larger, insecure dataset.\n3.  **Admin Access to Bookings:** Administrators, identified by their entry in `/roles_admin`, can be granted `read` access to all bookings across all users (e.g., via a collection group query or broader top-level rules if a denormalized collection were implemented). The rules for this access would check for admin status, not attempt to filter results for non-admins, thus upholding QAPs.\n\n**Structural Segregation & DBAC:**\n-   `rooms` and `tours` collections store only public product information. Their security posture is uniform: public read, admin write.\n-   `users/{userId}/bookings` collections store private, user-owned booking records, with a uniform security posture of user-owner/admin access.\n-   The `/roles_admin/{adminId}` collection is dedicated solely to storing admin role markers, implementing Database-Backed Access Control (DBAC) as mandated. Its security posture is uniform: only admins can manage these roles (and ideally, a trusted server process for initial setup)."
+  }
+}
