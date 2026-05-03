@@ -28,24 +28,25 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
 
   const [isBooking, setIsBooking] = useState(false);
   const [checkIn, setCheckIn] = useState<Date | undefined>(new Date());
-  const [checkOut, setCheckOut] = useState<Date | undefined>(addDays(new Date(), 3));
+  const [checkOut, setCheckOut] = useState<Date | undefined>(addDays(new Date(), 1));
   const [guests, setGuests] = useState("1");
 
   const roomRef = useMemoFirebase(() => firestore ? doc(firestore, "rooms", id) : null, [firestore, id]);
   const { data: room, isLoading: isRoomLoading } = useDoc(roomRef);
 
+  const individualRate = 1000;
   const nights = checkIn && checkOut ? Math.max(0, differenceInDays(checkOut, checkIn)) : 0;
   const guestCount = parseInt(guests);
   const isGroupRate = guestCount >= 15 && guestCount <= 20;
   
-  // Calculate total price with special group logic
+  // Calculate total price with special group logic: 1k per person or 15k flat
   let totalPrice = 0;
   if (room) {
     if (isGroupRate) {
       // Special flat rate for 15-20 guests
       totalPrice = 15000 * (nights || 1);
     } else {
-      totalPrice = room.price * (nights || 1);
+      totalPrice = (individualRate * guestCount) * (nights || 1);
     }
   }
 
@@ -189,8 +190,8 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
               <Card className="sticky top-24 border-none shadow-2xl bg-white/50 backdrop-blur">
                 <CardContent className="p-8 space-y-6">
                   <div className="flex justify-between items-baseline">
-                    <span className="text-3xl font-bold text-primary">₱{isGroupRate ? "15,000" : room.price.toLocaleString()}</span>
-                    <span className="text-muted-foreground font-medium">/ night</span>
+                    <span className="text-3xl font-bold text-primary">₱{isGroupRate ? "15,000" : individualRate.toLocaleString()}</span>
+                    <span className="text-muted-foreground font-medium">/ person</span>
                   </div>
 
                   <Separator />
@@ -257,9 +258,9 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">
                         {isGroupRate ? (
-                          <>₱15,000 (Group Rate) × {nights} {nights === 1 ? 'night' : 'nights'}</>
+                          <>Group Rate (15-20 Guests) × {nights} {nights === 1 ? 'night' : 'nights'}</>
                         ) : (
-                          <>₱{room.price.toLocaleString()} × {nights} {nights === 1 ? 'night' : 'nights'}</>
+                          <>₱{individualRate.toLocaleString()} × {guestCount} {guestCount === 1 ? 'person' : 'people'} × {nights} {nights === 1 ? 'night' : 'nights'}</>
                         )}
                       </span>
                       <span className="font-semibold">₱{totalPrice.toLocaleString()}</span>
@@ -267,7 +268,7 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                     <Separator />
                     <div className="flex justify-between text-lg font-bold">
                       <span>Total</span>
-                      <span className="text-primary">₱{totalPrice.toLocaleString()}</span>
+                      <span className="text-primary font-bold">₱{totalPrice.toLocaleString()}</span>
                     </div>
                   </div>
 
