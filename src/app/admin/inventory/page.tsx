@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Wand2, Loader2, Save, Trash2, Image as ImageIcon, Eye, Database, ShieldAlert } from "lucide-react";
+import { Plus, WandSparkles, Loader2, Save, Trash2, Image as ImageIcon, Eye, Database, ShieldAlert } from "lucide-react";
 import { adminContentGenerator } from "@/ai/flows/admin-content-generator";
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking, useUser, useDoc } from "@/firebase";
@@ -38,8 +38,8 @@ export default function AdminInventoryPage() {
   const [formData, setFormData] = useState({
     id: "",
     name: "",
-    capacity: "2",
-    price: "" as string | number,
+    capacity: "",
+    price: "",
     description: "",
     keyFeatures: "",
     imageUrl: "https://picsum.photos/seed/resort/600/400"
@@ -60,7 +60,7 @@ export default function AdminInventoryPage() {
         {
           name: "Floating cottage",
           price: 4500,
-          capacity: "4",
+          capacity: "10-15",
           imageUrl: PlaceHolderImages.find(img => img.id === "floating-cottage")?.imageUrl || "",
           description: "Our premier over-water experience. This floating cottage offers panoramic views of the bay and direct access to the sea for a refreshing morning swim.",
           keyFeatures: ["Over-water", "Private Deck", "2 Bedrooms", "Solar Powered"]
@@ -124,7 +124,7 @@ export default function AdminInventoryPage() {
       const result = await adminContentGenerator({
         itemType: activeTab === "rooms" ? "room" : "tour",
         name: formData.name,
-        capacity: parseInt(formData.capacity) || 0,
+        capacity: formData.capacity.includes('-') ? 0 : parseInt(formData.capacity) || 0,
         price: Number(formData.price) || 0,
         keyFeatures: features,
         existingDescription: formData.description
@@ -167,7 +167,7 @@ export default function AdminInventoryPage() {
     }
 
     toast({ title: "Saved", description: "Item has been saved to the catalog." });
-    setFormData({ id: "", name: "", capacity: "2", price: "", description: "", keyFeatures: "", imageUrl: "https://picsum.photos/seed/resort/600/400" });
+    setFormData({ id: "", name: "", capacity: "", price: "", description: "", keyFeatures: "", imageUrl: "https://picsum.photos/seed/resort/600/400" });
   };
 
   const handleDelete = (id: string) => {
@@ -276,7 +276,7 @@ export default function AdminInventoryPage() {
                       <label className="text-sm font-medium">Base Price (₱)</label>
                       <Input 
                         type="number" 
-                        placeholder="0.00" 
+                        placeholder="Price" 
                         value={formData.price}
                         onChange={e => setFormData({...formData, price: e.target.value})}
                       />
@@ -309,11 +309,15 @@ export default function AdminInventoryPage() {
                       <Button 
                         variant="ghost" 
                         size="sm" 
-                        className="text-primary hover:text-primary/80 gap-1.5 h-8 px-2"
+                        className="text-primary hover:text-primary/80 gap-2 h-8 px-2 font-medium"
                         onClick={handleGenerateContent}
                         disabled={isGenerating || !formData.name}
                       >
-                        {isGenerating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
+                        {isGenerating ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <WandSparkles className="h-4 w-4" />
+                        )}
                         AI Generate
                       </Button>
                     </div>
@@ -361,8 +365,8 @@ export default function AdminInventoryPage() {
                           onClick={() => setFormData({
                             id: item.id,
                             name: item.name || item.title || "",
-                            capacity: item.capacity?.toString() || "0",
-                            price: item.price || item.pricePerPerson || "",
+                            capacity: item.capacity?.toString() || "",
+                            price: item.price?.toString() || item.pricePerPerson?.toString() || "",
                             description: item.description || "",
                             keyFeatures: Array.isArray(item.keyFeatures) ? item.keyFeatures.join(", ") : "",
                             imageUrl: item.imageUrl || ""
