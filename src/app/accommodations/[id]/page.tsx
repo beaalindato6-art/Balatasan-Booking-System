@@ -45,7 +45,7 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
       // Special flat rate for 15-20 guests
       totalPrice = 15000 * (nights || 1);
     } else {
-      totalPrice = room.price * nights;
+      totalPrice = room.price * (nights || 1);
     }
   }
 
