@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Navbar } from "@/components/navbar";
@@ -38,7 +37,7 @@ import { useState } from "react";
 
 export default function AdminDashboard() {
   const firestore = useFirestore();
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   const [isInitializing, setIsInitializing] = useState(false);
 
@@ -47,18 +46,24 @@ export default function AdminDashboard() {
     (firestore && user) ? doc(firestore, "roles_admin", user.uid) : null, 
     [firestore, user]
   );
-  const { data: adminRole } = useDoc(adminDocRef);
+  
+  const { data: adminRole, isLoading: isAdminRoleLoading } = useDoc(adminDocRef);
   
   const isDesignatedAdmin = user?.email?.toLowerCase() === "admin@gmail.com";
   const hasAdminPrivileges = !!adminRole || isDesignatedAdmin;
 
-  // Only run the global bookings query if the user is an admin
+  // Only run the global bookings query if the user is verified as an admin
   const bookingsQuery = useMemoFirebase(() => {
-    if (!firestore || !hasAdminPrivileges) return null;
-    return query(collectionGroup(firestore, "bookings"), orderBy("startDate", "desc"));
-  }, [firestore, hasAdminPrivileges]);
+    // Prevent query if we haven't finished checking permissions
+    if (!firestore || !user || !hasAdminPrivileges) return null;
+    
+    // If not the hardcoded admin, wait until we've at least checked the DB for a role
+    if (!isDesignatedAdmin && isAdminRoleLoading) return null;
 
-  const { data: bookings, isLoading } = useCollection(bookingsQuery);
+    return query(collectionGroup(firestore, "bookings"), orderBy("startDate", "desc"));
+  }, [firestore, user, hasAdminPrivileges, isDesignatedAdmin, isAdminRoleLoading]);
+
+  const { data: bookings, isLoading: isBookingsLoading } = useCollection(bookingsQuery);
 
   const updateStatus = (userId: string, bookingId: string, status: string) => {
     if (!firestore) return;
@@ -86,6 +91,44 @@ export default function AdminDashboard() {
     setIsInitializing(false);
   };
 
+  // Show global loader while determining identity
+  if (isUserLoading || (user && isAdminRoleLoading && !isDesignatedAdmin)) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <Navbar />
+        <main className="flex-grow flex items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!hasAdminPrivileges) {
+    return (
+      <div className="flex min-h-screen flex-col bg-secondary/10">
+        <Navbar />
+        <main className="flex-grow flex items-center justify-center p-4">
+          <Card className="max-w-md text-center border-none shadow-xl">
+            <CardHeader>
+              <div className="mx-auto bg-destructive/10 p-4 rounded-full w-fit mb-4">
+                <ShieldAlert className="h-12 w-12 text-destructive" />
+              </div>
+              <CardTitle>Access Restricted</CardTitle>
+              <CardDescription>
+                You do not have administrative privileges to view this page.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button onClick={() => window.location.href = '/'}>Return Home</Button>
+            </CardContent>
+          </Card>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   const stats = [
     { label: "Total Bookings", value: bookings?.length || "0", icon: CalendarIcon, color: "text-blue-500", bg: "bg-blue-50" },
     { label: "Pending", value: bookings?.filter(b => b.status === "Pending").length || "0", icon: Clock, color: "text-yellow-500", bg: "bg-yellow-50" },
@@ -99,36 +142,11 @@ export default function AdminDashboard() {
     },
   ];
 
-  if (!hasAdminPrivileges) {
-    return (
-      <div className="flex min-h-screen flex-col bg-secondary/10">
-        <Navbar />
-        <main className="flex-grow flex items-center justify-center p-4">
-          <Card className="max-w-md text-center">
-            <CardHeader>
-              <CardTitle className="text-destructive flex justify-center mb-2">
-                <ShieldAlert className="h-12 w-12" />
-              </CardTitle>
-              <CardTitle>Access Restricted</CardTitle>
-              <CardDescription>
-                Only authorized resort personnel can access this dashboard.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button onClick={() => window.location.href = '/'}>Return Home</Button>
-            </CardContent>
-          </Card>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
-
   return (
     <div className="flex min-h-screen flex-col bg-secondary/10">
       <Navbar />
       <main className="flex-grow container mx-auto py-10 px-4 space-y-8">
-        <div className="flex justify-between items-end">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
           <div>
             <h1 className="text-3xl font-headline font-bold text-primary">Admin Dashboard</h1>
             <p className="text-muted-foreground">Monitor resort bookings and performance in real-time.</p>
@@ -142,7 +160,7 @@ export default function AdminDashboard() {
                 disabled={isInitializing}
               >
                 <ShieldAlert className="h-4 w-4" />
-                Finalize Admin Setup
+                Initialize Admin Doc
               </Button>
             )}
           </div>
@@ -176,71 +194,73 @@ export default function AdminDashboard() {
             </div>
           </CardHeader>
           <CardContent>
-            {isLoading ? (
+            {isBookingsLoading ? (
               <div className="flex justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
             ) : !bookings || bookings.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground">No bookings found in the system.</div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Booking ID</TableHead>
-                    <TableHead>Guest</TableHead>
-                    <TableHead>Dates</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Amount</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {bookings.map((booking) => (
-                    <TableRow key={booking.id}>
-                      <TableCell className="font-mono text-xs font-semibold">{booking.id.slice(0, 8)}</TableCell>
-                      <TableCell className="font-medium">
-                        <div>
-                          <p>{booking.guestName}</p>
-                          <p className="text-[10px] text-muted-foreground">{booking.contactNumber}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{booking.startDate}</TableCell>
-                      <TableCell>
-                        <Badge 
-                          variant={booking.status === "Confirmed" ? "default" : booking.status === "Pending" ? "secondary" : "destructive"}
-                          className="capitalize"
-                        >
-                          {booking.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="font-bold text-primary">₱{booking.totalPrice?.toLocaleString()}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-40">
-                              <DropdownMenuItem 
-                                className="gap-2 text-green-600"
-                                onClick={() => updateStatus(booking.userId, booking.id, "Confirmed")}
-                              >
-                                <Check className="h-4 w-4" /> Confirm
-                              </DropdownMenuItem>
-                              <DropdownMenuItem 
-                                className="gap-2 text-destructive"
-                                onClick={() => updateStatus(booking.userId, booking.id, "Cancelled")}
-                              >
-                                <X className="h-4 w-4" /> Cancel
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </TableCell>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Booking ID</TableHead>
+                      <TableHead>Guest</TableHead>
+                      <TableHead>Dates</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {bookings.map((booking) => (
+                      <TableRow key={booking.id}>
+                        <TableCell className="font-mono text-xs font-semibold">{booking.id.slice(0, 8)}</TableCell>
+                        <TableCell className="font-medium">
+                          <div>
+                            <p>{booking.guestName}</p>
+                            <p className="text-[10px] text-muted-foreground">{booking.contactNumber}</p>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">{booking.startDate}</TableCell>
+                        <TableCell>
+                          <Badge 
+                            variant={booking.status === "Confirmed" ? "default" : booking.status === "Pending" ? "secondary" : "destructive"}
+                            className="capitalize"
+                          >
+                            {booking.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="font-bold text-primary">₱{booking.totalPrice?.toLocaleString()}</TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-40">
+                                <DropdownMenuItem 
+                                  className="gap-2 text-green-600"
+                                  onClick={() => updateStatus(booking.userId, booking.id, "Confirmed")}
+                                >
+                                  <Check className="h-4 w-4" /> Confirm
+                                </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                  className="gap-2 text-destructive"
+                                  onClick={() => updateStatus(booking.userId, booking.id, "Cancelled")}
+                                >
+                                  <X className="h-4 w-4" /> Cancel
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             )}
           </CardContent>
         </Card>

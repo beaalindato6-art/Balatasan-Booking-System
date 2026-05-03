@@ -6,12 +6,6 @@
  * globally readable but restricted to administrative write access. Personal data (Bookings) 
  * follows a strict user-ownership model where users can only manage their own records, 
  * while administrators maintain oversight.
- * 
- * Data Structure:
- * - /rooms/{roomId}: Public catalog of accommodations.
- * - /tours/{tourId}: Public catalog of resort activities.
- * - /users/{userId}/bookings/{bookingId}: Private user-specific reservation records.
- * - /roles_admin/{adminId}: System collection for identifying administrative accounts.
  */
 
 rules_version = '2';
@@ -20,17 +14,10 @@ service cloud.firestore {
 
     // --- HELPER FUNCTIONS ---
 
-    /**
-     * @description Checks if the request is from an authenticated user.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * @description Determines if the authenticated user has administrative privileges.
-     * Includes a fallback for the designated prototype admin email.
-     */
     function isAdmin() {
       return isSignedIn() && (
         exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid)) ||
@@ -38,54 +25,43 @@ service cloud.firestore {
       );
     }
 
-    /**
-     * @description Checks if the authenticated user's UID matches the provided userId.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
     // --- COLLECTION RULES ---
 
-    /**
-     * @description Public catalog rules.
-     */
+    // Public catalog
     match /rooms/{roomId} {
-      allow get, list: if true;
-      allow create, update, delete: if isAdmin();
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     match /tours/{tourId} {
-      allow get, list: if true;
-      allow create, update, delete: if isAdmin();
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
-    /**
-     * @description Collection Group rule for Bookings.
-     * Allows administrators to perform collectionGroup queries across all user bookings.
-     */
+    // Global access to bookings for admins (Support for Collection Group Queries)
     match /{path=**}/bookings/{bookingId} {
-      allow list, get: if isAdmin();
+      allow read: if isAdmin();
+      allow write: if isAdmin();
     }
 
-    /**
-     * @description User-specific booking rules.
-     */
+    // User-specific booking rules (Secondary layer)
     match /users/{userId}/bookings/{bookingId} {
-      allow get, list: if isOwner(userId) || isAdmin();
+      allow read: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if (isOwner(userId) || isAdmin()) && resource != null && request.resource.data.userId == resource.data.userId;
+      allow update: if (isOwner(userId) || isAdmin());
       allow delete: if (isOwner(userId) || isAdmin());
     }
 
-    /**
-     * @description System-level role management.
-     */
+    // Admin role management
     match /roles_admin/{adminId} {
-      allow get: if isOwner(adminId) || isAdmin();
-      // Allow the designated prototype admin to initialize their own record
+      allow get: if isSignedIn() && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
       allow create: if isOwner(adminId) && request.auth.token.email.lower() == 'admin@gmail.com';
-      allow list, update, delete: if isAdmin();
+      allow update, delete: if isAdmin();
     }
   }
 }
