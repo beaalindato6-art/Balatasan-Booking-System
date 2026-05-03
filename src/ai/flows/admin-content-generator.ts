@@ -14,9 +14,9 @@ import {z} from 'genkit';
 // Input Schema Definition
 const AdminContentGeneratorInputSchema = z.object({
   itemType: z.enum(['room', 'tour']).describe('The type of listing, either "room" or "tour".'),
-  name: z.string().optional().describe('The name of the room (if itemType is "room").'),
-  title: z.string().optional().describe('The title of the tour (if itemType is "tour").'),
-  capacity: z.number().optional().describe('The maximum guest capacity for the room.'),
+  name: z.string().optional().describe('The name of the room or title of the tour.'),
+  title: z.string().optional().describe('Alternative field for the title of the tour.'),
+  capacity: z.string().optional().describe('The guest capacity (can be a range like "10-15").'),
   price: z.number().optional().describe('The price of the listing.'),
   pricePerPerson: z.number().optional().describe('The price per person for the tour.'),
   duration: z.string().optional().describe('The duration of the tour (e.g., "4 hours", "full day").'),
@@ -45,7 +45,7 @@ const adminContentPrompt = ai.definePrompt({
 Generate an engaging and descriptive text for a {{itemType}}.
 
 Details:
-{{#if name}}Name: {{{name}}}{{/if}}
+{{#if name}}Name/Title: {{{name}}}{{/if}}
 {{#if title}}Title: {{{title}}}{{/if}}
 {{#if capacity}}Capacity: {{{capacity}}} guests{{/if}}
 {{#if price}}Price: ₱{{{price}}}{{/if}}

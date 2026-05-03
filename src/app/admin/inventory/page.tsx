@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -9,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, WandSparkles, Loader2, Save, Trash2, Image as ImageIcon, Eye, Database, ShieldAlert } from "lucide-react";
+import { WandSparkles, Loader2, Save, Trash2, Eye, Database, ShieldAlert } from "lucide-react";
 import { adminContentGenerator } from "@/ai/flows/admin-content-generator";
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking, useUser, useDoc } from "@/firebase";
@@ -83,7 +82,7 @@ export default function AdminInventoryPage() {
       const sampleTours = [
         {
           title: "Aslom Island Hopping",
-          name: "Aslom",
+          name: "Aslom Island Hopping",
           category: "island-hopping",
           price: 1500,
           pricePerPerson: 1000, 
@@ -94,7 +93,7 @@ export default function AdminInventoryPage() {
         },
         {
           title: "Water activity splash",
-          name: "Water activity",
+          name: "Water activity splash",
           category: "water-activities",
           price: 1800,
           pricePerPerson: 1000, 
@@ -118,13 +117,23 @@ export default function AdminInventoryPage() {
   };
 
   const handleGenerateContent = async () => {
+    if (!formData.name) {
+      toast({
+        variant: "destructive",
+        title: "Missing Information",
+        description: "Please enter a name or title first.",
+      });
+      return;
+    }
+
     setIsGenerating(true);
     try {
       const features = formData.keyFeatures.split(",").map(f => f.trim()).filter(f => f !== "");
       const result = await adminContentGenerator({
         itemType: activeTab === "rooms" ? "room" : "tour",
         name: formData.name,
-        capacity: formData.capacity.includes('-') ? 0 : parseInt(formData.capacity) || 0,
+        title: formData.name,
+        capacity: formData.capacity,
         price: Number(formData.price) || 0,
         keyFeatures: features,
         existingDescription: formData.description
@@ -136,6 +145,7 @@ export default function AdminInventoryPage() {
         description: "AI has created an engaging description for your listing.",
       });
     } catch (error) {
+      console.error("Content generation error:", error);
       toast({
         variant: "destructive",
         title: "Generation failed",
@@ -276,7 +286,7 @@ export default function AdminInventoryPage() {
                       <label className="text-sm font-medium">Base Price (₱)</label>
                       <Input 
                         type="number" 
-                        placeholder="Price" 
+                        placeholder="" 
                         value={formData.price}
                         onChange={e => setFormData({...formData, price: e.target.value})}
                       />
