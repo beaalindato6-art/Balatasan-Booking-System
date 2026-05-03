@@ -35,7 +35,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
   const tourRef = useMemoFirebase(() => firestore ? doc(firestore, "tours", id) : null, [firestore, id]);
   const { data: tour, isLoading: isTourLoading } = useDoc(tourRef);
 
-  // Use pricePerPerson for tours, fallback to 500 (updated from 1000)
+  // Use pricePerPerson for tours, fallback to 500
   const individualRate = tour?.pricePerPerson || tour?.price || 500;
   const guestCount = parseInt(guests);
 

@@ -24,7 +24,7 @@ interface TourCardProps {
 export function TourCard({ tour }: TourCardProps) {
   const displayTitle = tour.title || tour.name || "Tour Experience";
   
-  // CRITICAL FIX: Prioritize pricePerPerson for tours, default to 500 (updated from 1000)
+  // Prioritize pricePerPerson for tours, default to 500
   const rate = tour.pricePerPerson || tour.price || 500;
 
   return (

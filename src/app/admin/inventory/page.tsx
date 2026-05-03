@@ -334,7 +334,7 @@ export default function AdminInventoryPage() {
                           {item.name || item.title}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          ₱{(item.pricePerPerson ?? item.price ?? 1000).toLocaleString()}
+                          ₱{(item.pricePerPerson ?? item.price ?? 500).toLocaleString()}
                         </span>
                       </div>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
