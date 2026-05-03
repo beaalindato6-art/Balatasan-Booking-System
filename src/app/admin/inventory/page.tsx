@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -319,7 +320,9 @@ export default function AdminInventoryPage() {
                         <span className="text-sm font-medium truncate max-w-[150px]">
                           {item.name || item.title}
                         </span>
-                        <span className="text-xs text-muted-foreground">₱{item.pricePerPerson || item.price}</span>
+                        <span className="text-xs text-muted-foreground">
+                          ₱{(item.pricePerPerson ?? item.price ?? 1000).toLocaleString()}
+                        </span>
                       </div>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <Button 

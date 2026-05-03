@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Navbar } from "@/components/navbar";
@@ -34,8 +35,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
   const tourRef = useMemoFirebase(() => firestore ? doc(firestore, "tours", id) : null, [firestore, id]);
   const { data: tour, isLoading: isTourLoading } = useDoc(tourRef);
 
-  // CRITICAL FIX: Strictly use pricePerPerson for tours to avoid picking up legacy room rates.
-  // We default to 1000 if the field is missing.
+  // CRITICAL FIX: Strictly use pricePerPerson for tours and default to 1000
   const individualRate = tour?.pricePerPerson ?? 1000;
   const guestCount = parseInt(guests);
 

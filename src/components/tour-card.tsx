@@ -13,7 +13,8 @@ interface TourCardProps {
     id: string;
     title?: string;
     name?: string;
-    pricePerPerson: number;
+    pricePerPerson?: number;
+    price?: number;
     duration: string;
     imageUrl: string;
     description: string;
@@ -22,6 +23,9 @@ interface TourCardProps {
 
 export function TourCard({ tour }: TourCardProps) {
   const displayTitle = tour.title || tour.name || "Tour Experience";
+  
+  // CRITICAL FIX: Prioritize pricePerPerson for tours, default to 1000 if missing
+  const rate = tour.pricePerPerson ?? 1000;
 
   return (
     <Card className="overflow-hidden group hover:shadow-lg transition-all duration-300 border-none bg-white rounded-2xl">
@@ -51,7 +55,7 @@ export function TourCard({ tour }: TourCardProps) {
           </div>
           <div className="font-bold text-[#12AFAB] flex items-center gap-1">
             <span className="text-lg">₱</span>
-            <span>{tour.pricePerPerson} <span className="text-xs text-slate-400 font-normal">/ pax</span></span>
+            <span>{rate.toLocaleString()} <span className="text-xs text-slate-400 font-normal">/ pax</span></span>
           </div>
         </div>
       </CardContent>
