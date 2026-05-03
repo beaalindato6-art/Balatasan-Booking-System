@@ -35,14 +35,14 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
   const tourRef = useMemoFirebase(() => firestore ? doc(firestore, "tours", id) : null, [firestore, id]);
   const { data: tour, isLoading: isTourLoading } = useDoc(tourRef);
 
-  // Use pricePerPerson for tours, fallback to 500
-  const individualRate = tour?.pricePerPerson || tour?.price || 500;
+  // Strictly use pricePerPerson for tours, default to 500
+  const individualRate = tour?.pricePerPerson || 500;
   const guestCount = parseInt(guests);
 
   // Calculate total price based on per-person rate
   const totalPrice = individualRate * guestCount;
 
-  // Calculate max capacity for the dropdown
+  // Calculate max capacity for the dropdown, default to 3
   const maxCapacity = tour?.capacity ? parseInt(tour.capacity.toString()) : 3;
 
   const handleBookTour = () => {
@@ -152,7 +152,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                   </div>
                   <div className="flex flex-col items-center gap-1">
                     <Users className="h-6 w-6 text-primary" />
-                    <span className="text-xs font-medium">Max {tour.capacity || "N/A"}</span>
+                    <span className="text-xs font-medium">Max {tour.capacity || "3"}</span>
                   </div>
                   <div className="flex flex-col items-center gap-1">
                     <Shield className="h-6 w-6 text-primary" />

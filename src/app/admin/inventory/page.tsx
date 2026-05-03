@@ -105,7 +105,7 @@ export default function AdminInventoryPage() {
           title: "Water activity splash",
           name: "Water activity splash",
           category: "water-activities",
-          pricePerPerson: 1000, 
+          pricePerPerson: 500, 
           capacity: "15",
           duration: "4 Hours",
           imageUrl: PlaceHolderImages.find(img => img.id === "water-activity")?.imageUrl || "",
