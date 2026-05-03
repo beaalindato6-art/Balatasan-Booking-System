@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Navbar } from "@/components/navbar";
@@ -216,7 +215,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                       </label>
                       <Select value={guests} onValueChange={setGuests}>
                         <SelectTrigger className="w-full h-12 font-semibold rounded-2xl bg-background/50 border-2 border-primary/50 focus:ring-primary focus:border-primary px-4">
-                          <SelectValue placeholder="How many guests?" />
+                          <SelectValue placeholder="How many?" />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-primary/10 shadow-xl">
                           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
@@ -225,7 +224,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                               value={num.toString()} 
                               className="focus:bg-primary focus:text-white rounded-md m-1 py-2 cursor-pointer transition-colors"
                             >
-                              {num} {num === 1 ? 'Adult' : 'Adults'}
+                              {num}
                             </SelectItem>
                           ))}
                         </SelectContent>
