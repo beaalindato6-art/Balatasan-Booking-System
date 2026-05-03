@@ -3,12 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Waves, ShoppingBag, LayoutDashboard, LogOut, Database, ShieldCheck } from "lucide-react";
+import { Menu, X, Waves, ShoppingBag, LayoutDashboard, LogOut, Database, ChevronDown, UserSettings } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useUser, useAuth, useDoc, useMemoFirebase, useFirestore } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -88,31 +96,46 @@ export function Navbar() {
                 </Link>
 
                 {hasAdminAccess && (
-                  <>
-                    <Link href="/admin/dashboard">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
                       <Button variant="outline" size="sm" className="gap-2 border-primary/20 text-primary rounded-full px-4 font-bold bg-white shadow-sm hover:bg-primary/5">
-                        <LayoutDashboard className="h-4 w-4" />
-                        Dashboard
+                        Admin <ChevronDown className="h-3.5 w-3.5" />
                       </Button>
-                    </Link>
-                    <Link href="/admin/inventory">
-                      <Button variant="outline" size="sm" className="gap-2 border-primary/20 text-primary rounded-full px-4 font-bold bg-white shadow-sm hover:bg-primary/5">
-                        <Database className="h-4 w-4" />
-                        Inventory
-                      </Button>
-                    </Link>
-                  </>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56 rounded-2xl p-2 shadow-2xl border-slate-100">
+                      <DropdownMenuLabel className="px-3 py-2 text-xs font-bold text-slate-400 uppercase tracking-widest">Management</DropdownMenuLabel>
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin/dashboard" className="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer">
+                          <LayoutDashboard className="h-4 w-4 text-primary" />
+                          <span className="font-semibold text-slate-700">Dashboard</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin/inventory" className="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer">
+                          <Database className="h-4 w-4 text-primary" />
+                          <span className="font-semibold text-slate-700">Inventory</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator className="my-2 bg-slate-50" />
+                      <DropdownMenuItem onClick={handleSignOut} className="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-rose-500 focus:bg-rose-50 focus:text-rose-500">
+                        <LogOut className="h-4 w-4" />
+                        <span className="font-semibold">Sign Out</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
 
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  onClick={handleSignOut} 
-                  title="Sign Out"
-                  className="rounded-full h-9 w-9 text-slate-400 hover:text-rose-500 hover:bg-rose-50"
-                >
-                  <LogOut className="h-4 w-4" />
-                </Button>
+                {!hasAdminAccess && (
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    onClick={handleSignOut} 
+                    title="Sign Out"
+                    className="rounded-full h-9 w-9 text-slate-400 hover:text-rose-500 hover:bg-rose-50"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </Button>
+                )}
               </div>
             )}
           </div>

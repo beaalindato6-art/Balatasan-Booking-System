@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Navbar } from "@/components/navbar";
@@ -41,8 +40,8 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
   const isJetSki = displayTitle.toLowerCase().includes("jet ski");
   
   // Specific pricing logic
-  const defaultRate = isJetSki ? 150 : (isFlyingFish ? 500 : 1000);
-  const individualRate = tour?.pricePerPerson ?? tour?.price ?? defaultRate;
+  // Jet Ski is 150/min. Flying Fish is 500/person. Others default to 1000/person.
+  const individualRate = tour?.pricePerPerson ?? (isJetSki ? 150 : (isFlyingFish ? 500 : 1000));
   
   const guestCount = parseInt(guests);
   const minutes = parseInt(durationMinutes);
