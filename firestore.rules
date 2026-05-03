@@ -109,14 +109,17 @@ service cloud.firestore {
     }
 
     /**
-     * @description System-level role management. Only existing admins can grant admin roles.
+     * @description System-level role management. 
+     * Users can check their own admin status. 
+     * Full management is restricted to administrators.
      * @path /roles_admin/{adminId}
-     * @allow get, list, create, update, delete (admin only)
-     * @deny all (non-authenticated or non-admin)
+     * @allow get (owner or admin)
+     * @allow list, create, update, delete (admin only)
      * @principle Database-Backed Access Control (DBAC).
      */
     match /roles_admin/{adminId} {
-      allow get, list, create, update, delete: if isAdmin();
+      allow get: if isOwner(adminId) || isAdmin();
+      allow list, create, update, delete: if isAdmin();
     }
   }
 }
