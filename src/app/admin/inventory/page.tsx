@@ -226,7 +226,7 @@ export default function AdminInventoryPage() {
         <div className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-3xl font-headline font-bold text-primary">Inventory Management</h1>
-            <p className="text-muted-foreground">Add and manage your rooms and tour packages.</p>
+            <p className="text-muted-foreground">Add and manage your cottages and tour packages.</p>
           </div>
           <div className="flex gap-3">
             <Button variant="outline" className="gap-2" onClick={handleSeedData} disabled={isSeeding}>
@@ -242,7 +242,7 @@ export default function AdminInventoryPage() {
 
         <Tabs defaultValue="rooms" className="w-full" onValueChange={setActiveTab}>
           <TabsList className="grid w-full grid-cols-2 max-w-md mb-8">
-            <TabsTrigger value="rooms">Accommodations</TabsTrigger>
+            <TabsTrigger value="rooms">Cottages</TabsTrigger>
             <TabsTrigger value="tours">Tour Packages</TabsTrigger>
           </TabsList>
 
@@ -251,7 +251,7 @@ export default function AdminInventoryPage() {
               <Card>
                 <CardHeader>
                   <CardTitle>Item Details</CardTitle>
-                  <CardDescription>Enter the core details for this {activeTab === "rooms" ? "room" : "tour"}.</CardDescription>
+                  <CardDescription>Enter the core details for this {activeTab === "rooms" ? "cottage" : "tour"}.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
@@ -331,7 +331,7 @@ export default function AdminInventoryPage() {
             <div className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Existing {activeTab === "rooms" ? "Rooms" : "Tours"}</CardTitle>
+                  <CardTitle className="text-lg">Existing {activeTab === "rooms" ? "Cottages" : "Tours"}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 max-h-[500px] overflow-auto">
                   {items?.map(item => (
