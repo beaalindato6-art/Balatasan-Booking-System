@@ -5,12 +5,11 @@ import { Footer } from "@/components/footer";
 import { RoomCard } from "@/components/room-card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, SlidersHorizontal, Loader2, Hotel } from "lucide-react";
+import { Search, SlidersHorizontal, Loader2 } from "lucide-react";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import Link from "next/link";
 
 export default function AccommodationsPage() {
   const { user, isUserLoading } = useUser();
@@ -77,20 +76,15 @@ export default function AccommodationsPage() {
               <div className="flex justify-center py-20">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
-            ) : !rooms || rooms.length === 0 ? (
-              <div className="text-center py-20 space-y-4">
-                <Hotel className="h-12 w-12 text-muted-foreground mx-auto" />
-                <h3 className="text-xl font-bold">No cottages found</h3>
-                <p className="text-muted-foreground">We are currently updating our catalog. Please check back later.</p>
-                <Link href="/admin/inventory">
-                  <Button variant="outline">Manage Inventory (Admin)</Button>
-                </Link>
-              </div>
-            ) : (
+            ) : rooms && rooms.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
                 {rooms.map(room => (
                   <RoomCard key={room.id} room={room} />
                 ))}
+              </div>
+            ) : (
+              <div className="text-center py-20 text-muted-foreground">
+                <p>Explore our beautiful floating cottages above or search for availability.</p>
               </div>
             )}
           </div>
