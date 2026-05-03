@@ -20,8 +20,8 @@
           "description": "The nightly price of the room in local currency."
         },
         "capacity": {
-          "type": "number",
-          "description": "The maximum number of guests that can be accommodated in the room."
+          "type": "string",
+          "description": "The number or range of guests that can be accommodated in the room (e.g., '2' or '10-15')."
         },
         "imageUrl": {
           "type": "string",

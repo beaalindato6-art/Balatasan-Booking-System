@@ -38,7 +38,7 @@ export default function AdminInventoryPage() {
   const [formData, setFormData] = useState({
     id: "",
     name: "",
-    capacity: 2,
+    capacity: "2",
     price: 0,
     description: "",
     keyFeatures: "",
@@ -60,7 +60,7 @@ export default function AdminInventoryPage() {
         {
           name: "Floating cottage",
           price: 4500,
-          capacity: 4,
+          capacity: "4",
           imageUrl: PlaceHolderImages.find(img => img.id === "floating-cottage")?.imageUrl || "",
           description: "Our premier over-water experience. This floating cottage offers panoramic views of the bay and direct access to the sea for a refreshing morning swim.",
           keyFeatures: ["Over-water", "Private Deck", "2 Bedrooms", "Solar Powered"]
@@ -68,7 +68,7 @@ export default function AdminInventoryPage() {
         {
           name: "Standard Shore Cottage",
           price: 2500,
-          capacity: 2,
+          capacity: "2",
           imageUrl: PlaceHolderImages.find(img => img.id === "beachfront-villa")?.imageUrl || "",
           description: "Nestled just steps away from the crystal clear waters of Balatasan, our Standard Shore Cottage offers an authentic tropical experience.",
           keyFeatures: ["Beachfront", "Air Conditioning", "Queen Bed", "Free WiFi"]
@@ -86,7 +86,7 @@ export default function AdminInventoryPage() {
           name: "Aslom",
           category: "island-hopping",
           price: 1500,
-          pricePerPerson: 1000, // Matching the 1k per person logic
+          pricePerPerson: 1000, 
           duration: "Full Day",
           imageUrl: "https://lakbay-v3.poggerss.com/places/111/gallery/20251210065541_76f0db3b.jpg",
           description: "Aslom Islet in Bulalacao got its name from the Cebuano word aslom meaning 'sour'. It's known for its stunning white sand and turquoise waters.",
@@ -97,7 +97,7 @@ export default function AdminInventoryPage() {
           name: "Water activity",
           category: "water-activities",
           price: 1800,
-          pricePerPerson: 1000, // Matching the 1k per person logic
+          pricePerPerson: 1000, 
           duration: "4 Hours",
           imageUrl: PlaceHolderImages.find(img => img.id === "water-activity")?.imageUrl || "",
           description: "A comprehensive water sports package including kayaking, stand-up paddleboarding, and a guided snorkeling session in the marine sanctuary.",
@@ -124,7 +124,7 @@ export default function AdminInventoryPage() {
       const result = await adminContentGenerator({
         itemType: activeTab === "rooms" ? "room" : "tour",
         name: formData.name,
-        capacity: formData.capacity,
+        capacity: parseInt(formData.capacity) || 0,
         price: formData.price,
         keyFeatures: features,
         existingDescription: formData.description
@@ -166,7 +166,7 @@ export default function AdminInventoryPage() {
     }
 
     toast({ title: "Saved", description: "Item has been saved to the catalog." });
-    setFormData({ id: "", name: "", capacity: 2, price: 0, description: "", keyFeatures: "", imageUrl: "https://picsum.photos/seed/resort/600/400" });
+    setFormData({ id: "", name: "", capacity: "2", price: 0, description: "", keyFeatures: "", imageUrl: "https://picsum.photos/seed/resort/600/400" });
   };
 
   const handleDelete = (id: string) => {
@@ -286,10 +286,10 @@ export default function AdminInventoryPage() {
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Capacity / Max Guests</label>
                       <Input 
-                        type="number" 
-                        placeholder="2" 
+                        type="text" 
+                        placeholder="e.g. 10-15" 
                         value={formData.capacity}
-                        onChange={e => setFormData({...formData, capacity: parseInt(e.target.value) || 0})}
+                        onChange={e => setFormData({...formData, capacity: e.target.value})}
                       />
                     </div>
                     <div className="space-y-2">
@@ -360,7 +360,7 @@ export default function AdminInventoryPage() {
                           onClick={() => setFormData({
                             id: item.id,
                             name: item.name || item.title || "",
-                            capacity: item.capacity || 0,
+                            capacity: item.capacity?.toString() || "0",
                             price: item.price || item.pricePerPerson || 0,
                             description: item.description || "",
                             keyFeatures: Array.isArray(item.keyFeatures) ? item.keyFeatures.join(", ") : "",
