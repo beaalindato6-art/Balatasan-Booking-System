@@ -8,8 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { WandSparkles, Loader2, Save, Trash2, Eye, Database, ShieldAlert } from "lucide-react";
-import { adminContentGenerator } from "@/ai/flows/admin-content-generator";
+import { Loader2, Save, Trash2, Eye, Database, ShieldAlert } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking, useUser, useDoc } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
@@ -21,7 +20,6 @@ export default function AdminInventoryPage() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const [activeTab, setActiveTab] = useState("rooms");
-  const [isGenerating, setIsGenerating] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
   
   const adminDocRef = useMemoFirebase(() => 
@@ -113,46 +111,6 @@ export default function AdminInventoryPage() {
       toast({ variant: "destructive", title: "Seeding failed" });
     } finally {
       setIsSeeding(false);
-    }
-  };
-
-  const handleGenerateContent = async () => {
-    if (!formData.name) {
-      toast({
-        variant: "destructive",
-        title: "Missing Information",
-        description: "Please enter a name or title first.",
-      });
-      return;
-    }
-
-    setIsGenerating(true);
-    try {
-      const features = formData.keyFeatures.split(",").map(f => f.trim()).filter(f => f !== "");
-      const result = await adminContentGenerator({
-        itemType: activeTab === "rooms" ? "room" : "tour",
-        name: formData.name,
-        title: formData.name,
-        capacity: formData.capacity,
-        price: Number(formData.price) || 0,
-        keyFeatures: features,
-        existingDescription: formData.description
-      });
-      
-      setFormData(prev => ({ ...prev, description: result.generatedText }));
-      toast({
-        title: "Content Generated!",
-        description: "AI has created an engaging description for your listing.",
-      });
-    } catch (error) {
-      console.error("Content generation error:", error);
-      toast({
-        variant: "destructive",
-        title: "Generation failed",
-        description: "Could not generate content at this time.",
-      });
-    } finally {
-      setIsGenerating(false);
     }
   };
 
@@ -314,23 +272,7 @@ export default function AdminInventoryPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <label className="text-sm font-medium">Description</label>
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="text-primary hover:text-primary/80 gap-2 h-8 px-2 font-medium"
-                        onClick={handleGenerateContent}
-                        disabled={isGenerating || !formData.name}
-                      >
-                        {isGenerating ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <WandSparkles className="h-4 w-4" />
-                        )}
-                        AI Generate
-                      </Button>
-                    </div>
+                    <label className="text-sm font-medium">Description</label>
                     <Textarea 
                       placeholder="Write a compelling description..." 
                       className="min-h-[150px]" 
