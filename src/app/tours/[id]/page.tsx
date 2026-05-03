@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Clock, Users, Shield, MapPin, Star, Calendar as CalendarIcon, Loader2, CheckCircle2, CreditCard, ShieldCheck } from "lucide-react";
+import { Clock, Users, Shield, MapPin, Star, Calendar as CalendarIcon, Loader2, CreditCard, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from "@/firebase";
@@ -35,7 +35,16 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
   const { data: tour, isLoading: isTourLoading } = useDoc(tourRef);
 
   const pricePerPerson = tour?.price || tour?.pricePerPerson || 0;
-  const totalPrice = pricePerPerson * parseInt(guests);
+  const guestCount = parseInt(guests);
+
+  // Calculate total price with special group logic
+  let totalPrice = 0;
+  if (guestCount >= 15 && guestCount <= 20) {
+    // Special flat rate for 15-20 guests
+    totalPrice = 15000;
+  } else {
+    totalPrice = pricePerPerson * guestCount;
+  }
 
   const handleBookTour = () => {
     if (!user) {
@@ -62,7 +71,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
       endDate: format(date, "yyyy-MM-dd"),
       status: "Pending Payment",
       totalPrice: totalPrice,
-      guestCount: parseInt(guests),
+      guestCount: guestCount,
       guestName: user.displayName || user.email?.split('@')[0] || "Guest",
       contactNumber: "Not provided",
       createdAt: new Date().toISOString()
@@ -173,7 +182,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
               <Card className="sticky top-24 border-none shadow-2xl bg-white/50 backdrop-blur">
                 <CardContent className="p-8 space-y-6">
                   <div className="flex justify-between items-baseline">
-                    <span className="text-3xl font-bold text-primary">₱{pricePerPerson}</span>
+                    <span className="text-3xl font-bold text-primary">₱{guestCount >= 15 ? "15,000" : pricePerPerson.toLocaleString()}</span>
                     <span className="text-muted-foreground font-medium">/ person</span>
                   </div>
 
@@ -215,7 +224,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                       </label>
                       <Select value={guests} onValueChange={setGuests}>
                         <SelectTrigger className="w-full h-12 font-semibold rounded-2xl bg-background/50 border-2 border-primary focus:ring-primary focus:border-primary px-4">
-                          <SelectValue placeholder="How many?" />
+                          <SelectValue placeholder="1" />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-primary/10 shadow-xl">
                           {Array.from({ length: 20 }, (_, i) => i + 1).map((num) => (
@@ -242,13 +251,16 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
 
                   <div className="space-y-3 pt-4">
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">₱{pricePerPerson} × {guests} {parseInt(guests) === 1 ? 'person' : 'people'}</span>
+                      <span className="text-muted-foreground">
+                        ₱{guestCount >= 15 ? "15,000" : pricePerPerson.toLocaleString()} × {guestCount} {guestCount === 1 ? 'person' : 'people'}
+                        {guestCount >= 15 && <span className="block text-[10px] text-primary">(Group Package Rate)</span>}
+                      </span>
                       <span className="font-semibold">₱{totalPrice.toLocaleString()}</span>
                     </div>
                     <Separator />
                     <div className="flex justify-between text-lg font-bold">
                       <span>Total</span>
-                      <span className="text-primary">₱{totalPrice.toLocaleString()}</span>
+                      <span className="text-primary font-bold">₱{totalPrice.toLocaleString()}</span>
                     </div>
                   </div>
 

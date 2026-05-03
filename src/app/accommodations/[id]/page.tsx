@@ -4,9 +4,8 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Calendar as CalendarIcon, Users, Wind, Wifi, Coffee, MapPin, Star, Loader2, CheckCircle2, CreditCard, ShieldCheck } from "lucide-react";
+import { Calendar as CalendarIcon, Users, Wind, Wifi, Coffee, MapPin, Star, Loader2, CreditCard, ShieldCheck } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -19,7 +18,6 @@ import { useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { format, addDays, differenceInDays } from "date-fns";
-import { cn } from "@/lib/utils";
 
 export default function RoomDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -31,13 +29,24 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
   const [isBooking, setIsBooking] = useState(false);
   const [checkIn, setCheckIn] = useState<Date | undefined>(new Date());
   const [checkOut, setCheckOut] = useState<Date | undefined>(addDays(new Date(), 3));
-  const [guests, setGuests] = useState("2");
+  const [guests, setGuests] = useState("1");
 
   const roomRef = useMemoFirebase(() => firestore ? doc(firestore, "rooms", id) : null, [firestore, id]);
   const { data: room, isLoading: isRoomLoading } = useDoc(roomRef);
 
   const nights = checkIn && checkOut ? Math.max(0, differenceInDays(checkOut, checkIn)) : 0;
-  const totalPrice = room ? room.price * nights : 0;
+  const guestCount = parseInt(guests);
+  
+  // Calculate total price with special group logic
+  let totalPrice = 0;
+  if (room) {
+    if (guestCount >= 15 && guestCount <= 20) {
+      // Special flat rate for 15-20 guests
+      totalPrice = 15000 * (nights || 1);
+    } else {
+      totalPrice = room.price * nights;
+    }
+  }
 
   const handleBookNow = () => {
     if (!user) {
@@ -64,7 +73,7 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
       endDate: format(checkOut, "yyyy-MM-dd"),
       status: "Pending Payment",
       totalPrice: totalPrice,
-      guestCount: parseInt(guests),
+      guestCount: guestCount,
       guestName: user.displayName || user.email?.split('@')[0] || "Guest",
       contactNumber: "Not provided",
       createdAt: new Date().toISOString()
@@ -179,7 +188,7 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
               <Card className="sticky top-24 border-none shadow-2xl bg-white/50 backdrop-blur">
                 <CardContent className="p-8 space-y-6">
                   <div className="flex justify-between items-baseline">
-                    <span className="text-3xl font-bold text-primary">₱{room.price}</span>
+                    <span className="text-3xl font-bold text-primary">₱{guestCount >= 15 ? "15,000" : room.price.toLocaleString()}</span>
                     <span className="text-muted-foreground font-medium">/ night</span>
                   </div>
 
@@ -218,7 +227,7 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                       </label>
                       <Select value={guests} onValueChange={setGuests}>
                         <SelectTrigger className="w-full h-12 font-semibold rounded-2xl bg-background/50 border-2 border-primary focus:ring-primary focus:border-primary px-4">
-                          <SelectValue placeholder="How many?" />
+                          <SelectValue placeholder="1" />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-primary/10 shadow-xl">
                           {Array.from({ length: 20 }, (_, i) => i + 1).map((num) => (
@@ -245,7 +254,10 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
 
                   <div className="space-y-3 pt-4">
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">₱{room.price} × {nights} {nights === 1 ? 'night' : 'nights'}</span>
+                      <span className="text-muted-foreground">
+                        ₱{guestCount >= 15 ? "15,000" : room.price.toLocaleString()} × {nights} {nights === 1 ? 'night' : 'nights'}
+                        {guestCount >= 15 && <span className="block text-[10px] text-primary">(Group Rate)</span>}
+                      </span>
                       <span className="font-semibold">₱{totalPrice.toLocaleString()}</span>
                     </div>
                     <Separator />
