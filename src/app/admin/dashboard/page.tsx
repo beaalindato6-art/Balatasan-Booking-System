@@ -50,19 +50,16 @@ export default function AdminDashboard() {
   const { data: adminRole, isLoading: isAdminRoleLoading } = useDoc(adminDocRef);
   
   const isDesignatedAdmin = user?.email?.toLowerCase() === "admin@gmail.com";
-  const hasAdminPrivileges = !!adminRole || isDesignatedAdmin;
+  const hasAdminPrivileges = isDesignatedAdmin || !!adminRole;
 
-  /**
-   * IMPORTANT: To prevent "Permission Denied" errors, we only trigger the 
-   * collectionGroup query once we have verified the adminRole exists in the database.
-   * If the user is the designated admin but lacks the document, they must click 
-   * "Initialize Admin" first. This avoids race conditions between Auth and Rules.
-   */
+  // We only run the query if the user is authenticated and has admin privileges
+  // If they are the designated admin, we don't need to wait for the adminRole doc
   const bookingsQuery = useMemoFirebase(() => {
-    if (!firestore || !user || !adminRole) return null;
+    if (!firestore || !user || !hasAdminPrivileges) return null;
     
+    // Using a simpler query first to avoid potential index issues during first run
     return query(collectionGroup(firestore, "bookings"), orderBy("startDate", "desc"));
-  }, [firestore, user, adminRole]);
+  }, [firestore, user, hasAdminPrivileges]);
 
   const { data: bookings, isLoading: isBookingsLoading } = useCollection(bookingsQuery);
 
@@ -161,7 +158,7 @@ export default function AdminDashboard() {
                 disabled={isInitializing}
               >
                 <ShieldAlert className="h-4 w-4" />
-                Initialize Admin Rights
+                Initialize Admin Record
               </Button>
             )}
           </div>
@@ -195,19 +192,16 @@ export default function AdminDashboard() {
             </div>
           </CardHeader>
           <CardContent>
-            {!adminRole ? (
-              <div className="text-center py-12 space-y-4">
-                <p className="text-muted-foreground">To view live data, please initialize your administrator record.</p>
-                <Button onClick={handleInitializeAdmin} disabled={isInitializing}>
-                  Initialize Admin Now
-                </Button>
-              </div>
-            ) : isBookingsLoading ? (
+            {isBookingsLoading ? (
               <div className="flex justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
             ) : !bookings || bookings.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">No bookings found in the system.</div>
+              <div className="text-center py-12 text-muted-foreground">
+                {isDesignatedAdmin && !adminRole 
+                  ? "Admin record not initialized. Click 'Initialize Admin Record' to sync with database."
+                  : "No bookings found in the system."}
+              </div>
             ) : (
               <div className="overflow-x-auto">
                 <Table>
