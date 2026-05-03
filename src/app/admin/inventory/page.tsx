@@ -39,7 +39,7 @@ export default function AdminInventoryPage() {
     id: "",
     name: "",
     capacity: "2",
-    price: 0,
+    price: "" as string | number,
     description: "",
     keyFeatures: "",
     imageUrl: "https://picsum.photos/seed/resort/600/400"
@@ -125,7 +125,7 @@ export default function AdminInventoryPage() {
         itemType: activeTab === "rooms" ? "room" : "tour",
         name: formData.name,
         capacity: parseInt(formData.capacity) || 0,
-        price: formData.price,
+        price: Number(formData.price) || 0,
         keyFeatures: features,
         existingDescription: formData.description
       });
@@ -154,6 +154,7 @@ export default function AdminInventoryPage() {
     
     const data = {
       ...formData,
+      price: Number(formData.price) || 0,
       category: activeTab,
       keyFeatures: formData.keyFeatures.split(",").map(f => f.trim()).filter(f => f !== "")
     };
@@ -166,7 +167,7 @@ export default function AdminInventoryPage() {
     }
 
     toast({ title: "Saved", description: "Item has been saved to the catalog." });
-    setFormData({ id: "", name: "", capacity: "2", price: 0, description: "", keyFeatures: "", imageUrl: "https://picsum.photos/seed/resort/600/400" });
+    setFormData({ id: "", name: "", capacity: "2", price: "", description: "", keyFeatures: "", imageUrl: "https://picsum.photos/seed/resort/600/400" });
   };
 
   const handleDelete = (id: string) => {
@@ -277,7 +278,7 @@ export default function AdminInventoryPage() {
                         type="number" 
                         placeholder="0.00" 
                         value={formData.price}
-                        onChange={e => setFormData({...formData, price: parseInt(e.target.value) || 0})}
+                        onChange={e => setFormData({...formData, price: e.target.value})}
                       />
                     </div>
                   </div>
@@ -361,7 +362,7 @@ export default function AdminInventoryPage() {
                             id: item.id,
                             name: item.name || item.title || "",
                             capacity: item.capacity?.toString() || "0",
-                            price: item.price || item.pricePerPerson || 0,
+                            price: item.price || item.pricePerPerson || "",
                             description: item.description || "",
                             keyFeatures: Array.isArray(item.keyFeatures) ? item.keyFeatures.join(", ") : "",
                             imageUrl: item.imageUrl || ""
