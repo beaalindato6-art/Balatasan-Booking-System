@@ -9,17 +9,19 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Wand2, Loader2, Save, Trash2, Image as ImageIcon, Eye } from "lucide-react";
+import { Plus, Wand2, Loader2, Save, Trash2, Image as ImageIcon, Eye, Database } from "lucide-react";
 import { adminContentGenerator } from "@/ai/flows/admin-content-generator";
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 export default function AdminInventoryPage() {
   const { toast } = useToast();
   const firestore = useFirestore();
   const [activeTab, setActiveTab] = useState("rooms");
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isSeeding, setIsSeeding] = useState(false);
   
   // Inventory form state
   const [formData, setFormData] = useState({
@@ -37,6 +39,62 @@ export default function AdminInventoryPage() {
 
   const { data: rooms } = useCollection(roomsQuery);
   const { data: tours } = useCollection(toursQuery);
+
+  const handleSeedData = async () => {
+    if (!firestore) return;
+    setIsSeeding(true);
+    try {
+      // Seed Rooms
+      const roomsCol = collection(firestore, "rooms");
+      const sampleRooms = [
+        {
+          name: "Standard Shore Cottage",
+          price: 2500,
+          capacity: 2,
+          imageUrl: PlaceHolderImages.find(img => img.id === "beachfront-villa")?.imageUrl || "",
+          description: "Nestled just steps away from the crystal clear waters of Balatasan, our Standard Shore Cottage offers an authentic tropical experience.",
+          keyFeatures: ["Beachfront", "Air Conditioning", "Queen Bed", "Free WiFi"]
+        },
+        {
+          name: "Luxury Glamping Tent",
+          price: 3500,
+          capacity: 3,
+          imageUrl: PlaceHolderImages.find(img => img.id === "cottage-glamping")?.imageUrl || "",
+          description: "Experience nature without sacrificing luxury in our spacious glamping tents right by the ocean.",
+          keyFeatures: ["Ocean View", "Private Deck", "Breakfast Included", "Plush Bedding"]
+        }
+      ];
+
+      for (const room of sampleRooms) {
+        addDocumentNonBlocking(roomsCol, room);
+      }
+
+      // Seed Tours
+      const toursCol = collection(firestore, "tours");
+      const sampleTours = [
+        {
+          title: "Bulalacao Island Hopping",
+          name: "Bulalacao Island Hopping",
+          price: 1500,
+          pricePerPerson: 1500,
+          duration: "6 Hours",
+          imageUrl: PlaceHolderImages.find(img => img.id === "island-hopping")?.imageUrl || "",
+          description: "Embark on an unforgettable journey through the pristine islands of Bulalacao.",
+          keyFeatures: ["Snorkeling", "Picnic Lunch", "Local Guide", "Boat Transfer"]
+        }
+      ];
+
+      for (const tour of sampleTours) {
+        addDocumentNonBlocking(toursCol, tour);
+      }
+
+      toast({ title: "Database Seeded", description: "Sample catalog items have been added." });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Seeding failed" });
+    } finally {
+      setIsSeeding(false);
+    }
+  };
 
   const handleGenerateContent = async () => {
     setIsGenerating(true);
@@ -108,10 +166,16 @@ export default function AdminInventoryPage() {
             <h1 className="text-3xl font-headline font-bold text-primary">Inventory Management</h1>
             <p className="text-muted-foreground">Add and manage your rooms and tour packages.</p>
           </div>
-          <Button className="gap-2" onClick={handleSave}>
-            <Save className="h-4 w-4" />
-            {formData.id ? "Update Item" : "Save New Item"}
-          </Button>
+          <div className="flex gap-3">
+            <Button variant="outline" className="gap-2" onClick={handleSeedData} disabled={isSeeding}>
+              <Database className="h-4 w-4" />
+              Seed Demo Data
+            </Button>
+            <Button className="gap-2" onClick={handleSave}>
+              <Save className="h-4 w-4" />
+              {formData.id ? "Update Item" : "Save New Item"}
+            </Button>
+          </div>
         </div>
 
         <Tabs defaultValue="rooms" className="w-full" onValueChange={setActiveTab}>
@@ -121,7 +185,6 @@ export default function AdminInventoryPage() {
           </TabsList>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Form Section */}
             <div className="lg:col-span-2 space-y-6">
               <Card>
                 <CardHeader>
@@ -203,7 +266,6 @@ export default function AdminInventoryPage() {
               </Card>
             </div>
 
-            {/* List Section */}
             <div className="space-y-6">
               <Card>
                 <CardHeader>

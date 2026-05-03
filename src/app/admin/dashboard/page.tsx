@@ -15,7 +15,8 @@ import {
   Check,
   X,
   Eye,
-  Loader2
+  Loader2,
+  ShieldAlert
 } from "lucide-react";
 import { 
   Table, 
@@ -31,13 +32,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking } from "@/firebase";
+import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking, useUser, setDocumentNonBlocking } from "@/firebase";
 import { collectionGroup, query, orderBy, doc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 export default function AdminDashboard() {
   const firestore = useFirestore();
+  const { user } = useUser();
   const { toast } = useToast();
+  const [isInitializing, setIsInitializing] = useState(false);
 
   const bookingsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -54,6 +58,22 @@ export default function AdminDashboard() {
       title: `Booking ${status}`,
       description: `The reservation status has been updated to ${status}.`,
     });
+  };
+
+  const handleInitializeAdmin = () => {
+    if (!firestore || !user) return;
+    setIsInitializing(true);
+    const adminRef = doc(firestore, "roles_admin", user.uid);
+    setDocumentNonBlocking(adminRef, { 
+      email: user.email, 
+      assignedAt: new Date().toISOString() 
+    }, { merge: true });
+    
+    toast({
+      title: "Admin Initialized",
+      description: "You have been granted administrative privileges for this session.",
+    });
+    setIsInitializing(false);
   };
 
   const stats = [
@@ -77,6 +97,17 @@ export default function AdminDashboard() {
           <div>
             <h1 className="text-3xl font-headline font-bold text-primary">Admin Dashboard</h1>
             <p className="text-muted-foreground">Monitor resort bookings and performance in real-time.</p>
+          </div>
+          <div className="flex gap-2">
+            <Button 
+              variant="outline" 
+              className="gap-2 border-destructive/20 text-destructive hover:bg-destructive/5"
+              onClick={handleInitializeAdmin}
+              disabled={isInitializing}
+            >
+              <ShieldAlert className="h-4 w-4" />
+              Initialize Admin Rights
+            </Button>
           </div>
         </div>
 
