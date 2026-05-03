@@ -25,7 +25,6 @@ export default function AdminInventoryPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
   
-  // Check for admin role document
   const adminDocRef = useMemoFirebase(() => 
     (firestore && user) ? doc(firestore, "roles_admin", user.uid) : null, 
     [firestore, user]
@@ -36,7 +35,6 @@ export default function AdminInventoryPage() {
   const isMasterAdminEmail = user?.email?.toLowerCase() === "admin@gmail.com";
   const hasAdminRecord = !!adminRole;
 
-  // Inventory form state
   const [formData, setFormData] = useState({
     id: "",
     name: "",
@@ -57,7 +55,6 @@ export default function AdminInventoryPage() {
     if (!firestore) return;
     setIsSeeding(true);
     try {
-      // Seed Rooms
       const roomsCol = collection(firestore, "rooms");
       const sampleRooms = [
         {
@@ -82,12 +79,12 @@ export default function AdminInventoryPage() {
         addDocumentNonBlocking(roomsCol, room);
       }
 
-      // Seed Tours
       const toursCol = collection(firestore, "tours");
       const sampleTours = [
         {
-          title: "Island hopping",
+          title: "Island hopping adventure",
           name: "Island hopping",
+          category: "island-hopping",
           price: 2500,
           pricePerPerson: 2500,
           duration: "Full Day",
@@ -96,8 +93,9 @@ export default function AdminInventoryPage() {
           keyFeatures: ["Island Hopping", "Snorkeling", "Lunch Included", "Professional Guide"]
         },
         {
-          title: "Water activity",
+          title: "Water activity splash",
           name: "Water activity",
+          category: "water-activities",
           price: 1800,
           pricePerPerson: 1800,
           duration: "4 Hours",
@@ -111,7 +109,7 @@ export default function AdminInventoryPage() {
         addDocumentNonBlocking(toursCol, tour);
       }
 
-      toast({ title: "Database Seeded", description: "Floating cottages and Water activities have been added." });
+      toast({ title: "Database Seeded", description: "Cottages and Activities have been added." });
     } catch (e) {
       toast({ variant: "destructive", title: "Seeding failed" });
     } finally {
@@ -156,6 +154,7 @@ export default function AdminInventoryPage() {
     
     const data = {
       ...formData,
+      category: activeTab,
       keyFeatures: formData.keyFeatures.split(",").map(f => f.trim()).filter(f => f !== "")
     };
 
@@ -217,7 +216,13 @@ export default function AdminInventoryPage() {
     );
   }
 
-  const items = activeTab === "rooms" ? rooms : tours;
+  const items = activeTab === "rooms" 
+    ? rooms 
+    : tours?.filter(item => {
+        if (activeTab === "island-hopping") return item.category === "island-hopping" || item.title?.toLowerCase().includes("island");
+        if (activeTab === "water-activities") return item.category === "water-activities" || item.title?.toLowerCase().includes("water");
+        return true;
+      });
 
   return (
     <div className="flex min-h-screen flex-col bg-secondary/10">
@@ -226,7 +231,7 @@ export default function AdminInventoryPage() {
         <div className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-3xl font-headline font-bold text-primary">Inventory Management</h1>
-            <p className="text-muted-foreground">Add and manage your cottages and tour packages.</p>
+            <p className="text-muted-foreground">Add and manage your cottages and activities.</p>
           </div>
           <div className="flex gap-3">
             <Button variant="outline" className="gap-2" onClick={handleSeedData} disabled={isSeeding}>
@@ -241,9 +246,10 @@ export default function AdminInventoryPage() {
         </div>
 
         <Tabs defaultValue="rooms" className="w-full" onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-2 max-w-md mb-8">
+          <TabsList className="grid w-full grid-cols-1 md:grid-cols-3 max-w-2xl mb-8">
             <TabsTrigger value="rooms">Cottages</TabsTrigger>
-            <TabsTrigger value="tours">Tour Packages</TabsTrigger>
+            <TabsTrigger value="island-hopping">Island Hopping</TabsTrigger>
+            <TabsTrigger value="water-activities">Water Activities</TabsTrigger>
           </TabsList>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -251,14 +257,16 @@ export default function AdminInventoryPage() {
               <Card>
                 <CardHeader>
                   <CardTitle>Item Details</CardTitle>
-                  <CardDescription>Enter the core details for this {activeTab === "rooms" ? "cottage" : "tour"}.</CardDescription>
+                  <CardDescription>
+                    Enter the core details for this {activeTab === "rooms" ? "cottage" : activeTab === "island-hopping" ? "island hopping tour" : "water activity"}.
+                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Name / Title</label>
                       <Input 
-                        placeholder={activeTab === "rooms" ? "e.g. Floating cottage" : "e.g. Island hopping"} 
+                        placeholder={activeTab === "rooms" ? "e.g. Floating cottage" : "e.g. Island hopping tour"} 
                         value={formData.name}
                         onChange={e => setFormData({...formData, name: e.target.value})}
                       />
@@ -334,7 +342,9 @@ export default function AdminInventoryPage() {
                   <CardTitle className="text-lg">Existing {activeTab === "rooms" ? "Cottages" : "Tours"}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 max-h-[500px] overflow-auto">
-                  {items?.map(item => (
+                  {items?.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-4">No items found.</p>
+                  ) : items?.map(item => (
                     <div key={item.id} className="flex items-center justify-between p-3 rounded-md hover:bg-secondary/50 border group">
                       <div className="flex flex-col">
                         <span className="text-sm font-medium truncate max-w-[150px]">
