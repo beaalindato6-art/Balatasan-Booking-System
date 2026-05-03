@@ -52,16 +52,14 @@ export default function AdminDashboard() {
   const isMasterAdminEmail = user?.email?.toLowerCase() === "admin@gmail.com";
   const hasAdminPrivileges = isMasterAdminEmail || !!adminRole;
 
-  // We only run the query if the user is authenticated and has admin privileges
-  // If they are the master admin, they have immediate access
-  // Otherwise, we wait for the adminRole document to confirm access
-  const canLoadData = isMasterAdminEmail || (adminRole && !isAdminRoleLoading);
+  // IMPORTANT: We only run the query once we are SURE about the user's status.
+  // This prevents "Permission Denied" errors during the initial load/auth handshake.
+  const canLoadData = !isUserLoading && !isAdminRoleLoading && hasAdminPrivileges;
 
   const bookingsQuery = useMemoFirebase(() => {
-    if (!firestore || !user || !hasAdminPrivileges || !canLoadData) return null;
-    
+    if (!firestore || !user || !canLoadData) return null;
     return query(collectionGroup(firestore, "bookings"), orderBy("startDate", "desc"));
-  }, [firestore, user, hasAdminPrivileges, canLoadData]);
+  }, [firestore, user, canLoadData]);
 
   const { data: bookings, isLoading: isBookingsLoading } = useCollection(bookingsQuery);
 
@@ -92,7 +90,7 @@ export default function AdminDashboard() {
   };
 
   // Show global loader while determining identity
-  if (isUserLoading || (user && isAdminRoleLoading && !isMasterAdminEmail)) {
+  if (isUserLoading || isAdminRoleLoading) {
     return (
       <div className="flex min-h-screen flex-col">
         <Navbar />
@@ -200,9 +198,7 @@ export default function AdminDashboard() {
               </div>
             ) : !bookings || bookings.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground">
-                {isMasterAdminEmail && !adminRole 
-                  ? "Admin record not initialized. Click 'Initialize Admin Record' to sync with database."
-                  : "No bookings found in the system."}
+                No bookings found in the system.
               </div>
             ) : (
               <div className="overflow-x-auto">
