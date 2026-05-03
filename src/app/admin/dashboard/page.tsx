@@ -14,7 +14,6 @@ import {
   MoreVertical,
   Check,
   X,
-  Eye,
   Loader2,
   ShieldAlert
 } from "lucide-react";
@@ -32,7 +31,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking, useUser, setDocumentNonBlocking } from "@/firebase";
+import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking, useUser, setDocumentNonBlocking, useDoc } from "@/firebase";
 import { collectionGroup, query, orderBy, doc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
@@ -43,10 +42,21 @@ export default function AdminDashboard() {
   const { toast } = useToast();
   const [isInitializing, setIsInitializing] = useState(false);
 
+  // Check for admin role document
+  const adminDocRef = useMemoFirebase(() => 
+    (firestore && user) ? doc(firestore, "roles_admin", user.uid) : null, 
+    [firestore, user]
+  );
+  const { data: adminRole } = useDoc(adminDocRef);
+  
+  const isDesignatedAdmin = user?.email?.toLowerCase() === "admin@gmail.com";
+  const hasAdminPrivileges = !!adminRole || isDesignatedAdmin;
+
+  // Only run the global bookings query if the user is an admin
   const bookingsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !hasAdminPrivileges) return null;
     return query(collectionGroup(firestore, "bookings"), orderBy("startDate", "desc"));
-  }, [firestore]);
+  }, [firestore, hasAdminPrivileges]);
 
   const { data: bookings, isLoading } = useCollection(bookingsQuery);
 
@@ -71,7 +81,7 @@ export default function AdminDashboard() {
     
     toast({
       title: "Admin Initialized",
-      description: "You have been granted administrative privileges for this session.",
+      description: "Database record created. You now have full persistent administrative rights.",
     });
     setIsInitializing(false);
   };
@@ -89,6 +99,31 @@ export default function AdminDashboard() {
     },
   ];
 
+  if (!hasAdminPrivileges) {
+    return (
+      <div className="flex min-h-screen flex-col bg-secondary/10">
+        <Navbar />
+        <main className="flex-grow flex items-center justify-center p-4">
+          <Card className="max-w-md text-center">
+            <CardHeader>
+              <CardTitle className="text-destructive flex justify-center mb-2">
+                <ShieldAlert className="h-12 w-12" />
+              </CardTitle>
+              <CardTitle>Access Restricted</CardTitle>
+              <CardDescription>
+                Only authorized resort personnel can access this dashboard.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button onClick={() => window.location.href = '/'}>Return Home</Button>
+            </CardContent>
+          </Card>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-secondary/10">
       <Navbar />
@@ -99,15 +134,17 @@ export default function AdminDashboard() {
             <p className="text-muted-foreground">Monitor resort bookings and performance in real-time.</p>
           </div>
           <div className="flex gap-2">
-            <Button 
-              variant="outline" 
-              className="gap-2 border-destructive/20 text-destructive hover:bg-destructive/5"
-              onClick={handleInitializeAdmin}
-              disabled={isInitializing}
-            >
-              <ShieldAlert className="h-4 w-4" />
-              Initialize Admin Rights
-            </Button>
+            {!adminRole && (
+              <Button 
+                variant="outline" 
+                className="gap-2 border-primary/20 text-primary hover:bg-primary/5"
+                onClick={handleInitializeAdmin}
+                disabled={isInitializing}
+              >
+                <ShieldAlert className="h-4 w-4" />
+                Finalize Admin Setup
+              </Button>
+            )}
           </div>
         </div>
 
