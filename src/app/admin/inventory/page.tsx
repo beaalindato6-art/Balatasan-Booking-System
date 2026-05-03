@@ -82,15 +82,15 @@ export default function AdminInventoryPage() {
       const toursCol = collection(firestore, "tours");
       const sampleTours = [
         {
-          title: "Island hopping adventure",
-          name: "Island hopping",
+          title: "Aslom Island Hopping",
+          name: "Aslom",
           category: "island-hopping",
-          price: 2500,
-          pricePerPerson: 2500,
+          price: 1500,
+          pricePerPerson: 1500,
           duration: "Full Day",
-          imageUrl: PlaceHolderImages.find(img => img.id === "island-hopping")?.imageUrl || "",
-          description: "Explore the 13 pristine islands of Bulalacao. Discover hidden lagoons, white sandbars, and untouched coral reefs.",
-          keyFeatures: ["Island Hopping", "Snorkeling", "Lunch Included", "Professional Guide"]
+          imageUrl: "https://lakbay-v3.poggerss.com/places/111/gallery/20251210065541_76f0db3b.jpg",
+          description: "Aslom Islet in Bulalacao got its name from the Cebuano word aslom meaning 'sour'. It's known for its stunning white sand and turquoise waters.",
+          keyFeatures: ["Island Hopping", "White Sand", "Snorkeling"]
         },
         {
           title: "Water activity splash",

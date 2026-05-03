@@ -1,6 +1,8 @@
 
+"use client";
+
 import Image from "next/image";
-import { Clock, PhilippinePeso, ArrowRight, Eye } from "lucide-react";
+import { Clock, ArrowRight, Eye } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +24,7 @@ export function TourCard({ tour }: TourCardProps) {
   const displayTitle = tour.title || tour.name || "Tour Experience";
 
   return (
-    <Card className="overflow-hidden group hover:shadow-lg transition-all duration-300 border-none bg-card/50 backdrop-blur">
+    <Card className="overflow-hidden group hover:shadow-lg transition-all duration-300 border-none bg-white rounded-2xl">
       <div className="relative h-48 w-full overflow-hidden">
         <Image
           src={tour.imageUrl || "https://picsum.photos/seed/tour/600/400"}
@@ -31,30 +33,34 @@ export function TourCard({ tour }: TourCardProps) {
           className="object-cover transition-transform duration-500 group-hover:scale-105"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
         />
-        <Badge className="absolute top-4 left-4 bg-accent/90 text-accent-foreground hover:bg-accent border-none">
+        <Badge className="absolute top-4 left-4 bg-[#6FDDC2] text-[#006D6B] hover:bg-[#6FDDC2]/90 border-none font-semibold px-3 py-1 rounded-full">
           Adventure
         </Badge>
       </div>
       <CardHeader className="pt-6 pb-2">
-        <h3 className="font-headline text-lg font-bold">{displayTitle}</h3>
+        <h3 className="font-headline text-2xl font-bold text-slate-900">{displayTitle}</h3>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-muted-foreground text-xs line-clamp-2">
+      <CardContent className="space-y-4">
+        <p className="text-[#12AFAB] text-sm line-clamp-2">
           {tour.description}
         </p>
         <div className="flex items-center justify-between text-sm">
-          <div className="flex items-center gap-1.5 text-muted-foreground">
-            <Clock className="h-4 w-4 text-primary" />
-            <span>{tour.duration}</span>
+          <div className="flex items-center gap-2 text-[#12AFAB]">
+            <Clock className="h-5 w-5" />
+            <span className="font-medium">{tour.duration}</span>
           </div>
-          <div className="font-semibold text-primary">
-            ₱{tour.pricePerPerson} <span className="text-[10px] text-muted-foreground font-normal">/ pax</span>
+          <div className="font-bold text-[#12AFAB] flex items-center gap-1">
+            <span className="text-lg">₱</span>
+            <span>{tour.pricePerPerson} <span className="text-xs text-slate-400 font-normal">/ pax</span></span>
           </div>
         </div>
       </CardContent>
-      <CardFooter>
+      <CardFooter className="pb-6">
         <Link href={`/tours/${tour.id}`} className="w-full">
-          <Button variant="outline" className="w-full gap-2 border-primary/20 hover:border-primary/50 hover:bg-primary/5">
+          <Button 
+            variant="outline" 
+            className="w-full gap-2 border-[#12AFAB]/20 hover:border-[#12AFAB]/50 hover:bg-[#12AFAB]/5 rounded-xl h-12 text-slate-700 font-medium"
+          >
             <Eye className="h-4 w-4" />
             Details
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
