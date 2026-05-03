@@ -35,15 +35,14 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
   const tourRef = useMemoFirebase(() => firestore ? doc(firestore, "tours", id) : null, [firestore, id]);
   const { data: tour, isLoading: isTourLoading } = useDoc(tourRef);
 
-  // Strictly use pricePerPerson for tours, default to 500
-  const individualRate = tour?.pricePerPerson || 500;
+  // Use dynamic pricePerPerson if available, otherwise default based on item name
+  const isFlyingFish = (tour?.name || tour?.title)?.toLowerCase().includes("flying fish");
+  const individualRate = tour?.pricePerPerson || (isFlyingFish ? 500 : 1000);
   const guestCount = parseInt(guests);
-
-  // Calculate total price based on per-person rate
   const totalPrice = individualRate * guestCount;
 
-  // Calculate max capacity for the dropdown, default to 3
-  const maxCapacity = tour?.capacity ? parseInt(tour.capacity.toString()) : 3;
+  // Use dynamic capacity if available
+  const maxCapacity = tour?.capacity ? parseInt(tour.capacity.toString()) : (isFlyingFish ? 3 : 10);
 
   const handleBookTour = () => {
     if (!user) {
@@ -152,7 +151,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                   </div>
                   <div className="flex flex-col items-center gap-1">
                     <Users className="h-6 w-6 text-primary" />
-                    <span className="text-xs font-medium">Max {tour.capacity || "3"}</span>
+                    <span className="text-xs font-medium">Max {maxCapacity} Guests</span>
                   </div>
                   <div className="flex flex-col items-center gap-1">
                     <Shield className="h-6 w-6 text-primary" />
@@ -237,11 +236,9 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                           ))}
                         </SelectContent>
                       </Select>
-                      {maxCapacity > 0 && (
-                        <p className="text-[10px] text-muted-foreground px-1">
-                          Maximum {maxCapacity} guests allowed.
-                        </p>
-                      )}
+                      <p className="text-[10px] text-muted-foreground px-1">
+                        Maximum {maxCapacity} guests allowed.
+                      </p>
                     </div>
                   </div>
 

@@ -58,10 +58,10 @@ export default function AdminInventoryPage() {
         {
           name: "Floating cottage",
           price: 4500,
-          capacity: "10-15",
+          capacity: "15",
           imageUrl: PlaceHolderImages.find(img => img.id === "floating-cottage")?.imageUrl || "",
           description: "Our premier over-water experience. This floating cottage offers panoramic views of the bay and direct access to the sea for a refreshing morning swim.",
-          keyFeatures: ["Over-water", "Private Deck", "2 Bedrooms", "Solar Powered"]
+          keyFeatures: ["Over-water", "Private Deck", "Solar Powered"]
         },
         {
           name: "Standard Shore Cottage",
@@ -69,7 +69,7 @@ export default function AdminInventoryPage() {
           capacity: "2",
           imageUrl: PlaceHolderImages.find(img => img.id === "beachfront-villa")?.imageUrl || "",
           description: "Nestled just steps away from the crystal clear waters of Balatasan, our Standard Shore Cottage offers an authentic tropical experience.",
-          keyFeatures: ["Beachfront", "Air Conditioning", "Queen Bed", "Free WiFi"]
+          keyFeatures: ["Beachfront", "Air Conditioning", "Queen Bed"]
         }
       ];
 
@@ -88,7 +88,7 @@ export default function AdminInventoryPage() {
           duration: "15 Minutes",
           imageUrl: "https://www.merryinflatables.com/products/water-crazy-ufo-towable-boat-inflatable-flying-disco-boat/014-6.png",
           description: "A high-speed adrenaline rush on the water. Hold on tight as you catch some air on our inflatable flying fish towed by a speed boat.",
-          keyFeatures: ["High Speed", "Life Vests Included", "Maximum 3 People"]
+          keyFeatures: ["High Speed", "Maximum 3 People"]
         },
         {
           title: "Aslom Island Hopping",
@@ -98,19 +98,19 @@ export default function AdminInventoryPage() {
           capacity: "10",
           duration: "Full Day",
           imageUrl: "https://lakbay-v3.poggerss.com/places/111/gallery/20251210065541_76f0db3b.jpg",
-          description: "Aslom Islet in Bulalacao got its name from the Cebuano word aslom meaning 'sour'. It's known for its stunning white sand and turquoise waters.",
-          keyFeatures: ["Island Hopping", "White Sand", "Snorkeling"]
+          description: "Explore Aslom Islet in Bulalacao, known for its stunning white sand and turquoise waters. Perfect for swimming and photos.",
+          keyFeatures: ["White Sand", "Snorkeling", "Lunch Included"]
         },
         {
-          title: "Water activity splash",
-          name: "Water activity splash",
+          title: "Water Activity Splash",
+          name: "Water Activity Splash",
           category: "water-activities",
-          pricePerPerson: 500, 
+          pricePerPerson: 800, 
           capacity: "15",
           duration: "4 Hours",
           imageUrl: PlaceHolderImages.find(img => img.id === "water-activity")?.imageUrl || "",
-          description: "A comprehensive water sports package including kayaking, stand-up paddleboarding, and a guided snorkeling session in the marine sanctuary.",
-          keyFeatures: ["Water Activity", "Kayaking", "Snorkeling", "Safety Gear"]
+          description: "A comprehensive water sports package including kayaking, stand-up paddleboarding, and a guided snorkeling session.",
+          keyFeatures: ["Kayaking", "Snorkeling", "Safety Gear"]
         }
       ];
 
@@ -135,7 +135,6 @@ export default function AdminInventoryPage() {
     
     const numericPrice = Number(formData.price) || 0;
     
-    // Distinguish between per-room price and per-person price
     const priceData = isRoom 
       ? { price: numericPrice } 
       : { pricePerPerson: numericPrice };
@@ -147,7 +146,6 @@ export default function AdminInventoryPage() {
       keyFeatures: formData.keyFeatures.split(",").map(f => f.trim()).filter(f => f !== "")
     };
 
-    // Remove the generic 'price' field if we are saving a tour to avoid confusion
     if (!isRoom) {
       delete (data as any).price;
     }
@@ -253,7 +251,7 @@ export default function AdminInventoryPage() {
                 <CardHeader>
                   <CardTitle>Item Details</CardTitle>
                   <CardDescription>
-                    Enter the core details for this {activeTab === "rooms" ? "cottage" : activeTab === "island-hopping" ? "island hopping tour" : "water activity"}.
+                    Enter the core details for this {activeTab === "rooms" ? "cottage" : "experience"}.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -282,7 +280,7 @@ export default function AdminInventoryPage() {
                       <label className="text-sm font-medium">Capacity / Max Guests</label>
                       <Input 
                         type="text" 
-                        placeholder="e.g. 10-15" 
+                        placeholder="e.g. 10" 
                         value={formData.capacity}
                         onChange={e => setFormData({...formData, capacity: e.target.value})}
                       />
@@ -322,7 +320,7 @@ export default function AdminInventoryPage() {
             <div className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Existing {activeTab === "rooms" ? "Cottages" : "Tours"}</CardTitle>
+                  <CardTitle className="text-lg">Existing Items</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 max-h-[500px] overflow-auto">
                   {items?.length === 0 ? (
