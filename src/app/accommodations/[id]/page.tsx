@@ -8,6 +8,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Calendar as CalendarIcon, Users, Wind, Wifi, Coffee, MapPin, Star, Loader2, CheckCircle2 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from "@/firebase";
@@ -15,18 +18,26 @@ import { doc, collection } from "firebase/firestore";
 import { useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
-import { format, addDays } from "date-fns";
+import { format, addDays, differenceInDays } from "date-fns";
+import { cn } from "@/lib/utils";
 
 export default function RoomDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { user, isUserLoading } = useUser();
+  const { user } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+
   const [isBooking, setIsBooking] = useState(false);
+  const [checkIn, setCheckIn] = useState<Date | undefined>(new Date());
+  const [checkOut, setCheckOut] = useState<Date | undefined>(addDays(new Date(), 3));
+  const [guests, setGuests] = useState("2");
 
   const roomRef = useMemoFirebase(() => firestore ? doc(firestore, "rooms", id) : null, [firestore, id]);
   const { data: room, isLoading: isRoomLoading } = useDoc(roomRef);
+
+  const nights = checkIn && checkOut ? differenceInDays(checkOut, checkIn) : 0;
+  const totalPrice = room ? room.price * (nights > 0 ? nights : 0) : 0;
 
   const handleBookNow = () => {
     if (!user) {
@@ -34,21 +45,26 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
       return;
     }
 
-    if (!room || !firestore) return;
+    if (!room || !firestore || !checkIn || !checkOut || nights <= 0) {
+      toast({
+        variant: "destructive",
+        title: "Invalid Booking",
+        description: "Please ensure your check-out date is after your check-in date.",
+      });
+      return;
+    }
 
     setIsBooking(true);
     
-    const startDate = new Date();
-    const endDate = addDays(startDate, 3);
-
     const bookingData = {
       userId: user.uid,
       itemId: room.id,
       itemName: room.name,
-      startDate: format(startDate, "yyyy-MM-dd"),
-      endDate: format(endDate, "yyyy-MM-dd"),
+      startDate: format(checkIn, "yyyy-MM-dd"),
+      endDate: format(checkOut, "yyyy-MM-dd"),
       status: "Pending",
-      totalPrice: room.price * 3,
+      totalPrice: totalPrice,
+      guestCount: parseInt(guests),
       guestName: user.displayName || user.email?.split('@')[0] || "Guest",
       contactNumber: "Not provided",
       createdAt: new Date().toISOString()
@@ -84,8 +100,8 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
       <div className="flex min-h-screen flex-col">
         <Navbar />
         <main className="flex-grow flex flex-col items-center justify-center space-y-4">
-          <h2 className="text-2xl font-bold">Room not found</h2>
-          <Button onClick={() => router.push("/accommodations")}>Back to Rooms</Button>
+          <h2 className="text-2xl font-bold">Cottage not found</h2>
+          <Button onClick={() => router.push("/accommodations")}>Back to Cottages</Button>
         </main>
         <Footer />
       </div>
@@ -102,7 +118,7 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
               <div className="relative h-[400px] md:h-[500px] rounded-3xl overflow-hidden shadow-2xl">
                 <Image
                   src={room.imageUrl || PlaceHolderImages.find(img => img.id === "beachfront-villa")?.imageUrl || ""}
-                  alt={room.name}
+                  alt={room.name || "Cottage image"}
                   fill
                   className="object-cover"
                 />
@@ -124,19 +140,19 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                 </div>
 
                 <div className="flex gap-6 py-4 border-y">
-                  <div className="flex flex-col items-center gap-1">
+                  <div className="flex flex-col items-center gap-1 text-center">
                     <Users className="h-6 w-6 text-primary" />
                     <span className="text-xs font-medium">{room.capacity} Guests</span>
                   </div>
-                  <div className="flex flex-col items-center gap-1">
+                  <div className="flex flex-col items-center gap-1 text-center">
                     <Wind className="h-6 w-6 text-primary" />
                     <span className="text-xs font-medium">AC</span>
                   </div>
-                  <div className="flex flex-col items-center gap-1">
+                  <div className="flex flex-col items-center gap-1 text-center">
                     <Wifi className="h-6 w-6 text-primary" />
                     <span className="text-xs font-medium">Free WiFi</span>
                   </div>
-                  <div className="flex flex-col items-center gap-1">
+                  <div className="flex flex-col items-center gap-1 text-center">
                     <Coffee className="h-6 w-6 text-primary" />
                     <span className="text-xs font-medium">Breakfast</span>
                   </div>
@@ -176,25 +192,54 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                   <Separator />
 
                   <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-2 border rounded-xl overflow-hidden">
-                      <div className="p-3 border-r bg-background/50">
-                        <label className="text-[10px] uppercase font-bold text-muted-foreground">Check-in</label>
-                        <p className="text-sm font-semibold">{format(new Date(), "MMM dd")}</p>
-                      </div>
-                      <div className="p-3 bg-background/50">
-                        <label className="text-[10px] uppercase font-bold text-muted-foreground">Check-out</label>
-                        <p className="text-sm font-semibold">{format(addDays(new Date(), 3), "MMM dd")}</p>
-                      </div>
+                    <div className="grid grid-cols-2 gap-2 border rounded-xl overflow-hidden bg-background/50">
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <button className="p-3 border-r text-left hover:bg-accent/5 transition-colors">
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Check-in</label>
+                            <p className="text-sm font-semibold">{checkIn ? format(checkIn, "MMM dd") : "Select"}</p>
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar mode="single" selected={checkIn} onSelect={setCheckIn} initialFocus disabled={(date) => date < new Date()} />
+                        </PopoverContent>
+                      </Popover>
+                      
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <button className="p-3 text-left hover:bg-accent/5 transition-colors">
+                            <label className="text-[10px] uppercase font-bold text-muted-foreground block mb-0.5">Check-out</label>
+                            <p className="text-sm font-semibold">{checkOut ? format(checkOut, "MMM dd") : "Select"}</p>
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar mode="single" selected={checkOut} onSelect={setCheckOut} initialFocus disabled={(date) => (checkIn ? date <= checkIn : date < new Date())} />
+                        </PopoverContent>
+                      </Popover>
                     </div>
-                    <div className="p-3 border rounded-xl bg-background/50">
-                      <label className="text-[10px] uppercase font-bold text-muted-foreground">Guests</label>
-                      <p className="text-sm font-semibold">{room.capacity} Guests</p>
+
+                    <div className="space-y-2">
+                      <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1 ml-1">
+                        <Users className="h-3 w-3" /> Guests
+                      </label>
+                      <Select value={guests} onValueChange={setGuests}>
+                        <SelectTrigger className="w-full h-12 font-semibold rounded-xl bg-background/50">
+                          <SelectValue placeholder="How many guests?" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Array.from({ length: room.capacity }, (_, i) => i + 1).map((num) => (
+                            <SelectItem key={num} value={num.toString()}>
+                              {num} {num === 1 ? 'Guest' : 'Guests'}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
 
                   <Button 
                     className="w-full h-14 text-lg font-bold shadow-lg shadow-primary/20"
-                    disabled={isBooking}
+                    disabled={isBooking || nights <= 0}
                     onClick={handleBookNow}
                   >
                     {isBooking ? <Loader2 className="h-5 w-5 animate-spin" /> : "Book Now"}
@@ -202,18 +247,18 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
 
                   <div className="space-y-3 pt-4">
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">₱{room.price} x 3 nights</span>
-                      <span className="font-semibold">₱{room.price * 3}</span>
+                      <span className="text-muted-foreground">₱{room.price} × {nights > 0 ? nights : 0} nights</span>
+                      <span className="font-semibold">₱{totalPrice}</span>
                     </div>
                     <Separator />
                     <div className="flex justify-between text-lg font-bold">
                       <span>Total</span>
-                      <span className="text-primary">₱{room.price * 3}</span>
+                      <span className="text-primary">₱{totalPrice}</span>
                     </div>
                   </div>
 
-                  <p className="text-[10px] text-center text-muted-foreground italic">
-                    You won't be charged yet. Payment is confirmed manually by our staff.
+                  <p className="text-[10px] text-center text-muted-foreground italic leading-tight">
+                    You won't be charged yet. Payment is confirmed manually by our staff after checking availability.
                   </p>
                 </CardContent>
               </Card>

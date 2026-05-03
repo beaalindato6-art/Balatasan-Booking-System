@@ -6,6 +6,9 @@ import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Clock, Users, Shield, MapPin, Star, Calendar as CalendarIcon, Loader2, CheckCircle2 } from "lucide-react";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -15,6 +18,7 @@ import { useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 export default function TourDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -22,10 +26,16 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  
   const [isBooking, setIsBooking] = useState(false);
+  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [guests, setGuests] = useState("1");
 
   const tourRef = useMemoFirebase(() => firestore ? doc(firestore, "tours", id) : null, [firestore, id]);
   const { data: tour, isLoading: isTourLoading } = useDoc(tourRef);
+
+  const pricePerPerson = tour?.price || tour?.pricePerPerson || 0;
+  const totalPrice = pricePerPerson * parseInt(guests);
 
   const handleBookTour = () => {
     if (!user) {
@@ -33,20 +43,26 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
       return;
     }
 
-    if (!tour || !firestore) return;
+    if (!tour || !firestore || !date) {
+      toast({
+        variant: "destructive",
+        title: "Missing Information",
+        description: "Please select a valid date for your adventure.",
+      });
+      return;
+    }
 
     setIsBooking(true);
     
-    const bookingDate = new Date();
-
     const bookingData = {
       userId: user.uid,
       itemId: tour.id,
       itemName: tour.name || tour.title,
-      startDate: format(bookingDate, "yyyy-MM-dd"),
-      endDate: format(bookingDate, "yyyy-MM-dd"),
+      startDate: format(date, "yyyy-MM-dd"),
+      endDate: format(date, "yyyy-MM-dd"),
       status: "Pending",
-      totalPrice: tour.price || tour.pricePerPerson,
+      totalPrice: totalPrice,
+      guestCount: parseInt(guests),
       guestName: user.displayName || user.email?.split('@')[0] || "Guest",
       contactNumber: "Not provided",
       createdAt: new Date().toISOString()
@@ -100,7 +116,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
               <div className="relative h-[400px] md:h-[500px] rounded-3xl overflow-hidden shadow-2xl">
                 <Image
                   src={tour.imageUrl || PlaceHolderImages.find(img => img.id === "island-hopping")?.imageUrl || ""}
-                  alt={tour.name || tour.title}
+                  alt={tour.name || tour.title || "Tour image"}
                   fill
                   className="object-cover"
                 />
@@ -163,24 +179,58 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
               <Card className="sticky top-24 border-none shadow-2xl bg-white/50 backdrop-blur">
                 <CardContent className="p-8 space-y-6">
                   <div className="flex justify-between items-baseline">
-                    <span className="text-3xl font-bold text-primary">₱{tour.price || tour.pricePerPerson}</span>
+                    <span className="text-3xl font-bold text-primary">₱{pricePerPerson}</span>
                     <span className="text-muted-foreground font-medium">/ person</span>
                   </div>
 
                   <Separator />
 
                   <div className="space-y-4">
-                    <div className="p-3 border rounded-xl bg-background/50">
-                      <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1">
+                    <div className="space-y-2">
+                      <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1 ml-1">
                         <CalendarIcon className="h-3 w-3" /> Select Date
                       </label>
-                      <p className="text-sm font-semibold">{format(new Date(), "MMM dd, yyyy")}</p>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant={"outline"}
+                            className={cn(
+                              "w-full h-12 justify-start text-left font-semibold rounded-xl bg-background/50",
+                              !date && "text-muted-foreground"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {date ? format(date, "PPP") : <span>Pick a date</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={date}
+                            onSelect={setDate}
+                            initialFocus
+                            disabled={(date) => date < new Date()}
+                          />
+                        </PopoverContent>
+                      </Popover>
                     </div>
-                    <div className="p-3 border rounded-xl bg-background/50">
-                      <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1">
+
+                    <div className="space-y-2">
+                      <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1 ml-1">
                         <Users className="h-3 w-3" /> Guests
                       </label>
-                      <p className="text-sm font-semibold">1 Adult</p>
+                      <Select value={guests} onValueChange={setGuests}>
+                        <SelectTrigger className="w-full h-12 font-semibold rounded-xl bg-background/50">
+                          <SelectValue placeholder="How many guests?" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
+                            <SelectItem key={num} value={num.toString()}>
+                              {num} {num === 1 ? 'Adult' : 'Adults'}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
 
@@ -194,21 +244,21 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
 
                   <div className="space-y-3 pt-4">
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">₱{tour.price || tour.pricePerPerson} x 1 person</span>
-                      <span className="font-semibold">₱{tour.price || tour.pricePerPerson}</span>
+                      <span className="text-muted-foreground">₱{pricePerPerson} × {guests} {parseInt(guests) === 1 ? 'person' : 'people'}</span>
+                      <span className="font-semibold">₱{totalPrice}</span>
                     </div>
                     <Separator />
                     <div className="flex justify-between text-lg font-bold">
                       <span>Total</span>
-                      <span className="text-primary">₱{tour.price || tour.pricePerPerson}</span>
+                      <span className="text-primary">₱{totalPrice}</span>
                     </div>
                   </div>
 
-                  <div className="bg-accent/10 p-4 rounded-xl space-y-2">
+                  <div className="bg-accent/10 p-4 rounded-xl space-y-2 border border-accent/20">
                     <p className="text-xs font-semibold text-accent-foreground flex items-center gap-1">
                       <Shield className="h-3 w-3" /> Safe Booking Guarantee
                     </p>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-[10px] text-muted-foreground leading-tight">
                       Full refund if cancelled at least 24 hours before the tour starts. 
                     </p>
                   </div>
