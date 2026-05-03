@@ -44,11 +44,11 @@ export function Footer() {
             </li>
             <li className="flex items-center gap-2">
               <Phone className="h-4 w-4 shrink-0 text-primary" />
-              <span>+63 912 345 6789</span>
+              <span>0930-872-9498</span>
             </li>
             <li className="flex items-center gap-2">
               <Mail className="h-4 w-4 shrink-0 text-primary" />
-              <span>hello@balatasanstay.com</span>
+              <span>guiller12mendoza@gmail.com</span>
             </li>
           </ul>
         </div>
