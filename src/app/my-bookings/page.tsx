@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Navbar } from "@/components/navbar";
@@ -137,10 +136,10 @@ export default function MyBookingsPage() {
                           </div>
                         )}
                       </div>
-                      <div className="bg-secondary/20 p-6 flex items-center justify-center border-t md:border-t-0 md:border-l">
-                        <Button variant="ghost" className="gap-2 hover:bg-white">
+                      <div className="p-6 flex items-center justify-center border-t md:border-t-0 md:border-l bg-white/50">
+                        <button className="flex items-center gap-1 text-sm font-semibold text-foreground hover:text-primary transition-colors">
                           View Details <ChevronRight className="h-4 w-4" />
-                        </Button>
+                        </button>
                       </div>
                     </div>
                   </CardContent>
