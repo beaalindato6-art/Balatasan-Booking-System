@@ -9,7 +9,8 @@ import { Separator } from "@/components/ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Clock, Users, Shield, MapPin, Star, Calendar as CalendarIcon, Loader2, CheckCircle2 } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Clock, Users, Shield, MapPin, Star, Calendar as CalendarIcon, Loader2, CheckCircle2, CreditCard, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from "@/firebase";
@@ -60,7 +61,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
       itemName: tour.name || tour.title,
       startDate: format(date, "yyyy-MM-dd"),
       endDate: format(date, "yyyy-MM-dd"),
-      status: "Pending",
+      status: "Pending Payment",
       totalPrice: totalPrice,
       guestCount: parseInt(guests),
       guestName: user.displayName || user.email?.split('@')[0] || "Guest",
@@ -73,8 +74,8 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
     addDocumentNonBlocking(bookingsRef, bookingData)
       .then(() => {
         toast({
-          title: "Adventure Booked!",
-          description: "Our guides will contact you shortly to confirm the details.",
+          title: "Adventure Requested!",
+          description: "Please check 'My Bookings' for G-Cash payment instructions.",
         });
         router.push("/my-bookings");
       })
@@ -159,19 +160,13 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                   </p>
                 </div>
 
-                {tour.keyFeatures && (
-                  <div className="space-y-4">
-                    <h3 className="text-2xl font-headline font-bold">What's included</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {tour.keyFeatures.map((feature: string, i: number) => (
-                        <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-secondary/30">
-                          <CheckCircle2 className="h-5 w-5 text-primary" />
-                          <span className="font-medium">{feature}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <Alert className="bg-primary/5 border-primary/20 rounded-2xl">
+                  <CreditCard className="h-4 w-4 text-primary" />
+                  <AlertTitle className="text-primary font-bold">Payment Instructions</AlertTitle>
+                  <AlertDescription className="text-sm text-muted-foreground">
+                    Full payment or 50% reservation fee is accepted via G-Cash or Bank Deposit. Our team will verify your booking once the proof of payment is uploaded in your account dashboard.
+                  </AlertDescription>
+                </Alert>
               </div>
             </div>
 
@@ -195,7 +190,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                           <Button
                             variant={"outline"}
                             className={cn(
-                              "w-full h-12 justify-start text-left font-semibold rounded-xl bg-background/50",
+                              "w-full h-12 justify-start text-left font-semibold rounded-xl bg-background/50 border-primary/20",
                               !date && "text-muted-foreground"
                             )}
                           >
@@ -220,12 +215,12 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                         <Users className="h-3 w-3" /> Guests
                       </label>
                       <Select value={guests} onValueChange={setGuests}>
-                        <SelectTrigger className="w-full h-12 font-semibold rounded-xl bg-background/50">
+                        <SelectTrigger className="w-full h-12 font-semibold rounded-xl bg-background/50 border-primary/20">
                           <SelectValue placeholder="How many guests?" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="rounded-xl border-primary/10">
                           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
-                            <SelectItem key={num} value={num.toString()}>
+                            <SelectItem key={num} value={num.toString()} className="focus:bg-primary focus:text-white rounded-md m-1">
                               {num} {num === 1 ? 'Adult' : 'Adults'}
                             </SelectItem>
                           ))}
@@ -235,11 +230,11 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                   </div>
 
                   <Button 
-                    className="w-full h-14 text-lg font-bold shadow-lg shadow-primary/20"
+                    className="w-full h-14 text-lg font-bold shadow-lg shadow-primary/20 rounded-xl"
                     disabled={isBooking}
                     onClick={handleBookTour}
                   >
-                    {isBooking ? <Loader2 className="h-5 w-5 animate-spin" /> : "Book Experience"}
+                    {isBooking ? <Loader2 className="h-5 w-5 animate-spin" /> : "Book Adventure"}
                   </Button>
 
                   <div className="space-y-3 pt-4">
@@ -255,8 +250,8 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                   </div>
 
                   <div className="bg-accent/10 p-4 rounded-xl space-y-2 border border-accent/20">
-                    <p className="text-xs font-semibold text-accent-foreground flex items-center gap-1">
-                      <Shield className="h-3 w-3" /> Safe Booking Guarantee
+                    <p className="text-[10px] font-semibold text-accent-foreground flex items-center gap-1">
+                      <ShieldCheck className="h-3 w-3 text-primary" /> Safe Booking Guarantee
                     </p>
                     <p className="text-[10px] text-muted-foreground leading-tight">
                       Full refund if cancelled at least 24 hours before the tour starts. 

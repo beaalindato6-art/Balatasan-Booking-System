@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Calendar as CalendarIcon, Users, Wind, Wifi, Coffee, MapPin, Star, Loader2, CheckCircle2 } from "lucide-react";
+import { Calendar as CalendarIcon, Users, Wind, Wifi, Coffee, MapPin, Star, Loader2, CheckCircle2, CreditCard, ShieldCheck } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from "@/firebase";
@@ -62,7 +63,7 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
       itemName: room.name,
       startDate: format(checkIn, "yyyy-MM-dd"),
       endDate: format(checkOut, "yyyy-MM-dd"),
-      status: "Pending",
+      status: "Pending Payment",
       totalPrice: totalPrice,
       guestCount: parseInt(guests),
       guestName: user.displayName || user.email?.split('@')[0] || "Guest",
@@ -76,7 +77,7 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
       .then(() => {
         toast({
           title: "Booking Requested!",
-          description: "Your reservation is pending approval. Check 'My Bookings' for updates.",
+          description: "Please check 'My Bookings' for payment instructions to confirm your stay.",
         });
         router.push("/my-bookings");
       })
@@ -165,19 +166,13 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                   </p>
                 </div>
 
-                {room.keyFeatures && (
-                  <div className="space-y-4">
-                    <h3 className="text-2xl font-headline font-bold">What this place offers</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {room.keyFeatures.map((feature: string, i: number) => (
-                        <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-secondary/30">
-                          <CheckCircle2 className="h-5 w-5 text-primary" />
-                          <span className="font-medium">{feature}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <Alert className="bg-primary/5 border-primary/20">
+                  <CreditCard className="h-4 w-4 text-primary" />
+                  <AlertTitle className="text-primary font-bold">Payment Information</AlertTitle>
+                  <AlertDescription className="text-sm text-muted-foreground">
+                    To finalize your booking, a 50% downpayment is required via G-Cash or Bank Transfer. Our team will contact you with account details once you click "Reserve & Pay Later".
+                  </AlertDescription>
+                </Alert>
               </div>
             </div>
 
@@ -223,13 +218,13 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                         <Users className="h-3 w-3" /> Guests
                       </label>
                       <Select value={guests} onValueChange={setGuests}>
-                        <SelectTrigger className="w-full h-12 font-semibold rounded-xl bg-background/50">
+                        <SelectTrigger className="w-full h-12 font-semibold rounded-xl bg-background/50 border-primary/20">
                           <SelectValue placeholder="How many guests?" />
                         </SelectTrigger>
-                        <SelectContent>
-                          {Array.from({ length: room.capacity }, (_, i) => i + 1).map((num) => (
-                            <SelectItem key={num} value={num.toString()}>
-                              {num} {num === 1 ? 'Guest' : 'Guests'}
+                        <SelectContent className="rounded-xl border-primary/10">
+                          {Array.from({ length: room.capacity || 4 }, (_, i) => i + 1).map((num) => (
+                            <SelectItem key={num} value={num.toString()} className="focus:bg-primary focus:text-white rounded-md m-1">
+                              {num} {num === 1 ? 'Adult' : 'Adults'}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -238,11 +233,11 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                   </div>
 
                   <Button 
-                    className="w-full h-14 text-lg font-bold shadow-lg shadow-primary/20"
+                    className="w-full h-14 text-lg font-bold shadow-lg shadow-primary/20 rounded-xl"
                     disabled={isBooking || nights <= 0}
                     onClick={handleBookNow}
                   >
-                    {isBooking ? <Loader2 className="h-5 w-5 animate-spin" /> : "Book Now"}
+                    {isBooking ? <Loader2 className="h-5 w-5 animate-spin" /> : "Reserve & Pay Later"}
                   </Button>
 
                   <div className="space-y-3 pt-4">
@@ -257,9 +252,10 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                     </div>
                   </div>
 
-                  <p className="text-[10px] text-center text-muted-foreground italic leading-tight">
-                    You won't be charged yet. Payment is confirmed manually by our staff after checking availability.
-                  </p>
+                  <div className="flex items-center justify-center gap-2 pt-2 text-[10px] text-muted-foreground">
+                    <ShieldCheck className="h-3 w-3 text-primary" />
+                    Secure Booking • No Cancellation Fee
+                  </div>
                 </CardContent>
               </Card>
             </div>

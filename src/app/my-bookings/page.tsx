@@ -8,7 +8,7 @@ import { collection, query, orderBy } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, MapPin, Loader2, ShoppingBag, ChevronRight } from "lucide-react";
+import { Calendar, MapPin, Loader2, ShoppingBag, ChevronRight, CreditCard, Clock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -28,7 +28,7 @@ export default function MyBookingsPage() {
     if (!firestore || !user) return null;
     return query(
       collection(firestore, "users", user.uid, "bookings"),
-      orderBy("startDate", "desc")
+      orderBy("createdAt", "desc")
     );
   }, [firestore, user]);
 
@@ -54,7 +54,7 @@ export default function MyBookingsPage() {
           <div className="flex justify-between items-end">
             <div>
               <h1 className="text-4xl font-headline font-bold text-primary">My Bookings</h1>
-              <p className="text-muted-foreground">Manage your upcoming and past resort experiences.</p>
+              <p className="text-muted-foreground">Manage your upcoming resort experiences and payments.</p>
             </div>
           </div>
 
@@ -72,10 +72,10 @@ export default function MyBookingsPage() {
                 </div>
                 <div className="flex gap-4 pt-4">
                   <Link href="/accommodations">
-                    <Button>Browse Rooms</Button>
+                    <Button>Browse Cottages</Button>
                   </Link>
                   <Link href="/tours">
-                    <Button variant="outline">Explore Tours</Button>
+                    <Button variant="outline">Explore Adventures</Button>
                   </Link>
                 </div>
               </CardContent>
@@ -91,15 +91,17 @@ export default function MyBookingsPage() {
                           <div className="space-y-1">
                             <Badge variant={
                               booking.status === "Confirmed" ? "default" : 
-                              booking.status === "Pending" ? "secondary" : "destructive"
+                              booking.status === "Pending Payment" ? "secondary" : 
+                              booking.status === "Cancelled" ? "destructive" : "outline"
                             } className="mb-2">
                               {booking.status}
                             </Badge>
-                            <h3 className="text-xl font-bold font-headline">Reservation #{booking.id.slice(0, 8)}</h3>
+                            <h3 className="text-xl font-bold font-headline">{booking.itemName}</h3>
+                            <p className="text-xs text-muted-foreground">Ref: {booking.id.slice(0, 8).toUpperCase()}</p>
                           </div>
                           <div className="text-right">
                             <p className="text-sm text-muted-foreground">Total Price</p>
-                            <p className="text-xl font-bold text-primary">₱{booking.totalPrice.toLocaleString()}</p>
+                            <p className="text-xl font-bold text-primary">₱{booking.totalPrice?.toLocaleString()}</p>
                           </div>
                         </div>
 
@@ -109,23 +111,34 @@ export default function MyBookingsPage() {
                               <Calendar className="h-4 w-4 text-primary" />
                             </div>
                             <div>
-                              <p className="font-semibold">Check-in / Date</p>
-                              <p className="text-muted-foreground">{booking.startDate}</p>
+                              <p className="font-semibold">Date</p>
+                              <p className="text-muted-foreground">{booking.startDate} {booking.endDate !== booking.startDate ? `to ${booking.endDate}` : ''}</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-3 text-sm">
                             <div className="bg-primary/10 p-2 rounded-lg">
-                              <MapPin className="h-4 w-4 text-primary" />
+                              <Clock className="h-4 w-4 text-primary" />
                             </div>
                             <div>
-                              <p className="font-semibold">Location</p>
-                              <p className="text-muted-foreground">Balatasan Beach Resort</p>
+                              <p className="font-semibold">Guests</p>
+                              <p className="text-muted-foreground">{booking.guestCount} {booking.guestCount === 1 ? 'Person' : 'People'}</p>
                             </div>
                           </div>
                         </div>
+
+                        {booking.status === "Pending Payment" && (
+                          <div className="mt-4 p-4 bg-yellow-50 rounded-xl border border-yellow-100 space-y-2">
+                            <p className="text-xs font-bold text-yellow-800 flex items-center gap-1 uppercase tracking-wider">
+                              <CreditCard className="h-3 w-3" /> Action Required: Payment
+                            </p>
+                            <p className="text-[11px] text-yellow-700 leading-relaxed">
+                              Send your payment to <strong>G-Cash: 0912-345-6789 (Balatasan Resort)</strong>. After paying, please message us on Facebook or call +63 912 345 6789 with your Reference ID to confirm.
+                            </p>
+                          </div>
+                        )}
                       </div>
                       <div className="bg-secondary/20 p-6 flex items-center justify-center border-t md:border-t-0 md:border-l">
-                        <Button variant="ghost" className="gap-2">
+                        <Button variant="ghost" className="gap-2 hover:bg-white">
                           View Details <ChevronRight className="h-4 w-4" />
                         </Button>
                       </div>
