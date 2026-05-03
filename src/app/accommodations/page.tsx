@@ -1,10 +1,15 @@
+"use client";
+
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { RoomCard } from "@/components/room-card";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal, Loader2 } from "lucide-react";
+import { useUser } from "@/firebase";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 const rooms = [
   {
@@ -34,11 +39,31 @@ const rooms = [
 ];
 
 export default function AccommodationsPage() {
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push("/login");
+    }
+  }, [user, isUserLoading, router]);
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <Navbar />
+        <main className="flex-grow flex items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar />
       <main className="flex-grow">
-        {/* Header */}
         <section className="bg-primary/5 py-16">
           <div className="container mx-auto px-4 text-center space-y-4">
             <h1 className="font-headline text-4xl md:text-5xl font-bold text-primary">Our Accommodations</h1>
@@ -48,7 +73,6 @@ export default function AccommodationsPage() {
           </div>
         </section>
 
-        {/* Filter Bar */}
         <section className="border-y bg-background py-4 sticky top-16 z-40">
           <div className="container mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="relative w-full md:w-96">
@@ -65,7 +89,6 @@ export default function AccommodationsPage() {
           </div>
         </section>
 
-        {/* Grid */}
         <section className="py-12">
           <div className="container mx-auto px-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">

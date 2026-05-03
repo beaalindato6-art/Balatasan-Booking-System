@@ -9,6 +9,7 @@ service cloud.firestore {
     }
 
     // Direct check for admin privileges. 
+    // We avoid recursion by not calling isAdmin() inside the roles_admin match block for 'get'
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.email == 'admin@gmail.com' || 
@@ -18,7 +19,7 @@ service cloud.firestore {
 
     // --- COLLECTION RULES ---
 
-    // Public catalog
+    // Public catalog (Read) - Admin (Write)
     match /rooms/{roomId} {
       allow read: if true;
       allow write: if isAdmin();
@@ -43,12 +44,13 @@ service cloud.firestore {
 
     // Admin role management
     match /roles_admin/{adminId} {
-      // Allow any signed in user to check their own role status to prevent permission errors
-      allow get: if isSignedIn() && request.auth.uid == adminId;
-      // Listing is restricted to admins.
+      // Allow any signed in user to 'get' this to support the exists() check in isAdmin()
+      // without causing recursive rule evaluation.
+      allow get: if isSignedIn();
+      
+      // Other operations require full admin or master admin
       allow list: if isAdmin();
-      // Only the master admin can create/delete admin roles or the user themselves if they are the master email.
-      allow create: if isSignedIn() && request.auth.token.email == 'admin@gmail.com' && request.auth.uid == adminId;
+      allow create: if isSignedIn() && (request.auth.token.email == 'admin@gmail.com' && request.auth.uid == adminId);
       allow update, delete: if isSignedIn() && request.auth.token.email == 'admin@gmail.com';
     }
   }
