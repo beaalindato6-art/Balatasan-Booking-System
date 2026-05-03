@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
-  Users, 
   Calendar as CalendarIcon, 
   CheckCircle, 
   Clock, 
@@ -16,10 +15,7 @@ import {
   Check,
   X,
   Eye,
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
+  Loader2
 } from "lucide-react";
 import { 
   Table, 
@@ -35,22 +31,44 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-
-const stats = [
-  { label: "Active Bookings", value: "24", icon: CalendarIcon, color: "text-blue-500", bg: "bg-blue-50" },
-  { label: "Pending Approval", value: "8", icon: Clock, color: "text-yellow-500", bg: "bg-yellow-50" },
-  { label: "Confirmed Today", value: "12", icon: CheckCircle, color: "text-green-500", bg: "bg-green-50" },
-  { label: "Total Revenue", value: "₱145k", icon: TrendingUp, color: "text-primary", bg: "bg-primary/5" },
-];
-
-const recentBookings = [
-  { id: "BK-101", guest: "Maria Santos", item: "Deluxe Cottage", dates: "Oct 12 - 14", status: "confirmed", amount: "₱5,000" },
-  { id: "BK-102", guest: "John Doe", item: "Island Hopping", dates: "Oct 15", status: "pending", amount: "₱3,000" },
-  { id: "BK-103", guest: "Elena Cruz", item: "Standard Room", dates: "Oct 18 - 20", status: "pending", amount: "₱4,500" },
-  { id: "BK-104", guest: "Robert Lim", item: "Glamping Tent", dates: "Oct 22 - 24", status: "cancelled", amount: "₱7,000" },
-];
+import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking } from "@/firebase";
+import { collectionGroup, query, orderBy, doc } from "firebase/firestore";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AdminDashboard() {
+  const firestore = useFirestore();
+  const { toast } = useToast();
+
+  const bookingsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collectionGroup(firestore, "bookings"), orderBy("startDate", "desc"));
+  }, [firestore]);
+
+  const { data: bookings, isLoading } = useCollection(bookingsQuery);
+
+  const updateStatus = (userId: string, bookingId: string, status: string) => {
+    if (!firestore) return;
+    const bookingRef = doc(firestore, "users", userId, "bookings", bookingId);
+    updateDocumentNonBlocking(bookingRef, { status });
+    toast({
+      title: `Booking ${status}`,
+      description: `The reservation status has been updated to ${status}.`,
+    });
+  };
+
+  const stats = [
+    { label: "Total Bookings", value: bookings?.length || "0", icon: CalendarIcon, color: "text-blue-500", bg: "bg-blue-50" },
+    { label: "Pending", value: bookings?.filter(b => b.status === "Pending").length || "0", icon: Clock, color: "text-yellow-500", bg: "bg-yellow-50" },
+    { label: "Confirmed", value: bookings?.filter(b => b.status === "Confirmed").length || "0", icon: CheckCircle, color: "text-green-500", bg: "bg-green-50" },
+    { 
+      label: "Revenue", 
+      value: `₱${bookings?.reduce((acc, b) => acc + (b.totalPrice || 0), 0).toLocaleString() || "0"}`, 
+      icon: TrendingUp, 
+      color: "text-primary", 
+      bg: "bg-primary/5" 
+    },
+  ];
+
   return (
     <div className="flex min-h-screen flex-col bg-secondary/10">
       <Navbar />
@@ -60,10 +78,6 @@ export default function AdminDashboard() {
             <h1 className="text-3xl font-headline font-bold text-primary">Admin Dashboard</h1>
             <p className="text-muted-foreground">Monitor resort bookings and performance in real-time.</p>
           </div>
-          <Button variant="outline" className="gap-2">
-            <CalendarIcon className="h-4 w-4" />
-            Booking Calendar
-          </Button>
         </div>
 
         {/* Stats Grid */}
@@ -89,60 +103,77 @@ export default function AdminDashboard() {
         <Card className="border-none shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle>Recent Reservations</CardTitle>
-              <CardDescription>Manage your latest guest booking requests.</CardDescription>
+              <CardTitle>Global Reservations</CardTitle>
+              <CardDescription>Manage guest booking requests across all users.</CardDescription>
             </div>
-            <Button size="sm" variant="ghost">View All</Button>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Booking ID</TableHead>
-                  <TableHead>Guest</TableHead>
-                  <TableHead>Accommodation/Tour</TableHead>
-                  <TableHead>Dates</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {recentBookings.map((booking) => (
-                  <TableRow key={booking.id}>
-                    <TableCell className="font-mono text-xs font-semibold">{booking.id}</TableCell>
-                    <TableCell className="font-medium">{booking.guest}</TableCell>
-                    <TableCell>{booking.item}</TableCell>
-                    <TableCell className="text-muted-foreground">{booking.dates}</TableCell>
-                    <TableCell>
-                      <Badge 
-                        variant={booking.status === "confirmed" ? "default" : booking.status === "pending" ? "secondary" : "destructive"}
-                        className="capitalize"
-                      >
-                        {booking.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="font-bold text-primary">{booking.amount}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" title="View Details">
-                          <Eye className="h-4 w-4 text-blue-500" />
-                        </Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem className="gap-2 text-green-600"><Check className="h-4 w-4" /> Confirm</DropdownMenuItem>
-                            <DropdownMenuItem className="gap-2 text-destructive"><X className="h-4 w-4" /> Cancel</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </TableCell>
+            {isLoading ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : !bookings || bookings.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground">No bookings found in the system.</div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Booking ID</TableHead>
+                    <TableHead>Guest</TableHead>
+                    <TableHead>Dates</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {bookings.map((booking) => (
+                    <TableRow key={booking.id}>
+                      <TableCell className="font-mono text-xs font-semibold">{booking.id.slice(0, 8)}</TableCell>
+                      <TableCell className="font-medium">
+                        <div>
+                          <p>{booking.guestName}</p>
+                          <p className="text-[10px] text-muted-foreground">{booking.contactNumber}</p>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{booking.startDate}</TableCell>
+                      <TableCell>
+                        <Badge 
+                          variant={booking.status === "Confirmed" ? "default" : booking.status === "Pending" ? "secondary" : "destructive"}
+                          className="capitalize"
+                        >
+                          {booking.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-bold text-primary">₱{booking.totalPrice?.toLocaleString()}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-40">
+                              <DropdownMenuItem 
+                                className="gap-2 text-green-600"
+                                onClick={() => updateStatus(booking.userId, booking.id, "Confirmed")}
+                              >
+                                <Check className="h-4 w-4" /> Confirm
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                className="gap-2 text-destructive"
+                                onClick={() => updateStatus(booking.userId, booking.id, "Cancelled")}
+                              >
+                                <X className="h-4 w-4" /> Cancel
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </CardContent>
         </Card>
       </main>

@@ -1,12 +1,13 @@
+
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Waves, User, ShoppingBag, LayoutDashboard, LogOut } from "lucide-react";
-import { useState, useEffect } from "react";
+import { Menu, X, Waves, User, ShoppingBag, LayoutDashboard, LogOut, ShieldCheck } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { useUser, useAuth, useDoc, useMemoFirebase } from "@/firebase";
+import { useUser, useAuth, useDoc, useMemoFirebase, useFirestore } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
 
@@ -14,27 +15,21 @@ const navLinks = [
   { name: "Home", href: "/" },
   { name: "Accommodations", href: "/accommodations" },
   { name: "Tours", href: "/tours" },
-  { name: "About", href: "/about" },
 ];
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
   const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
   const auth = useAuth();
-  const { firestore } = useMemoFirebase(() => {
-    // We don't need to memoize the firestore itself as it's provided by useFirebase
-    // but the doc reference should be.
-    return { firestore: null };
-  }, []); // Placeholder if needed
 
-  // Check admin role
   const adminDocRef = useMemoFirebase(() => {
-    if (!user) return null;
-    // Note: This relies on a standard hook being available in the context or passed in.
-    // In our case, we can use useDoc directly if we have the reference.
-    return null; // Simplified for MVP
-  }, [user]);
+    if (!user || !firestore) return null;
+    return doc(firestore, "roles_admin", user.uid);
+  }, [user, firestore]);
+
+  const { data: adminRole } = useDoc(adminDocRef);
 
   const handleSignOut = () => {
     signOut(auth);
@@ -75,7 +70,22 @@ export function Navbar() {
                     My Bookings
                   </Button>
                 </Link>
-                {/* Admin button could go here based on roles_admin check */}
+                {adminRole && (
+                  <div className="flex gap-2">
+                    <Link href="/admin/dashboard">
+                      <Button variant="outline" size="sm" className="gap-2 border-primary/20 text-primary">
+                        <LayoutDashboard className="h-4 w-4" />
+                        Dashboard
+                      </Button>
+                    </Link>
+                    <Link href="/admin/inventory">
+                      <Button variant="ghost" size="sm" className="gap-2">
+                        <ShieldCheck className="h-4 w-4" />
+                        Inventory
+                      </Button>
+                    </Link>
+                  </div>
+                )}
                 <div className="flex items-center gap-2 border-l pl-4">
                   <Button variant="ghost" size="icon" className="rounded-full">
                     <User className="h-5 w-5" />
@@ -126,6 +136,22 @@ export function Navbar() {
                     My Bookings
                   </Button>
                 </Link>
+                {adminRole && (
+                  <>
+                    <Link href="/admin/dashboard" onClick={() => setIsOpen(false)}>
+                      <Button variant="outline" className="w-full justify-start gap-2">
+                        <LayoutDashboard className="h-4 w-4" />
+                        Admin Dashboard
+                      </Button>
+                    </Link>
+                    <Link href="/admin/inventory" onClick={() => setIsOpen(false)}>
+                      <Button variant="outline" className="w-full justify-start gap-2">
+                        <ShieldCheck className="h-4 w-4" />
+                        Inventory
+                      </Button>
+                    </Link>
+                  </>
+                )}
                 <Button variant="ghost" className="w-full justify-start gap-2 text-destructive" onClick={handleSignOut}>
                   <LogOut className="h-4 w-4" />
                   Sign Out
