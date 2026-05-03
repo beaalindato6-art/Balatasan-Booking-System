@@ -71,10 +71,15 @@ const adminContentGeneratorFlow = ai.defineFlow(
     outputSchema: AdminContentGeneratorOutputSchema,
   },
   async input => {
-    const {output} = await adminContentPrompt(input);
-    if (!output) {
-      throw new Error('Failed to generate content: output is undefined.');
+    try {
+      const {output} = await adminContentPrompt(input);
+      if (!output) {
+        throw new Error('Failed to generate content: output is undefined.');
+      }
+      return output;
+    } catch (error) {
+      console.error('Error in Genkit flow:', error);
+      throw error;
     }
-    return output;
   }
 );
