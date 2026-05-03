@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Navbar } from "@/components/navbar";
@@ -7,11 +8,10 @@ import { TourCard } from "@/components/tour-card";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, MapPin, Compass, ShieldCheck, Loader2, Waves } from "lucide-react";
+import { ArrowRight, MapPin, Compass, ShieldCheck, Loader2, Waves, Anchor } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, limit, query } from "firebase/firestore";
-import { cn } from "@/lib/utils";
 
 export default function Home() {
   const firestore = useFirestore();
@@ -62,70 +62,64 @@ export default function Home() {
             <div className="pt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link href="/accommodations">
                 <Button size="lg" className="px-8 py-6 text-lg rounded-full shadow-lg bg-primary hover:bg-primary/90 transition-all font-bold">
-                  Book Your Stay
+                  Book a Cottage
                 </Button>
               </Link>
               <Link href="/tours">
                 <Button size="lg" variant="outline" className="px-8 py-6 text-lg bg-white/10 backdrop-blur-md border-white/40 text-white rounded-full hover:bg-white/20 transition-all font-bold">
-                  Explore Tours
+                  Start Adventure
                 </Button>
               </Link>
             </div>
           </div>
-          
-          <div className="absolute bottom-10 left-1/2 -translate-x-1/2 animate-bounce opacity-70">
-            <div className="w-1 h-10 rounded-full bg-white/50 relative">
-              <div className="w-full h-1/2 bg-white rounded-full absolute top-0" />
-            </div>
-          </div>
         </section>
 
-        {/* Features / Why Us */}
+        {/* Features */}
         <section className="py-20 bg-white">
           <div className="container mx-auto px-4">
             <div className="text-center mb-16 space-y-2">
               <span className="text-primary font-bold tracking-widest text-xs uppercase">The Experience</span>
-              <h2 className="font-headline text-3xl md:text-4xl font-bold text-slate-900">Authentic Eco-Tourism</h2>
+              <h2 className="font-headline text-3xl md:text-4xl font-bold text-slate-900">Your Tropical Escape</h2>
               <div className="h-1 w-12 bg-primary/30 mx-auto rounded-full mt-4" />
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
               <div className="flex flex-col items-center text-center space-y-4 p-6 rounded-2xl hover:bg-primary/5 transition-colors">
                 <div className="p-4 bg-primary/10 rounded-full">
-                  <MapPin className="h-8 w-8 text-primary" />
+                  <Anchor className="h-8 w-8 text-primary" />
                 </div>
-                <h3 className="font-headline text-xl font-bold">Unspoiled Location</h3>
-                <p className="text-muted-foreground text-sm">Located in the tranquil Balatasan, we offer access to the most pristine beaches and crystal clear waters.</p>
+                <h3 className="font-headline text-xl font-bold">Floating Cottages</h3>
+                <p className="text-muted-foreground text-sm">Sleep on the water and wake up to the sound of gentle waves in our signature floating accommodations.</p>
               </div>
               <div className="flex flex-col items-center text-center space-y-4 p-6 rounded-2xl hover:bg-primary/5 transition-colors">
                 <div className="p-4 bg-primary/10 rounded-full">
                   <Compass className="h-8 w-8 text-primary" />
                 </div>
-                <h3 className="font-headline text-xl font-bold">Guided Adventures</h3>
-                <p className="text-muted-foreground text-sm">Expert-led tours that immerse you in local culture and reveal hidden natural wonders through sustainable exploration.</p>
+                <h3 className="font-headline text-xl font-bold">Island Hopping</h3>
+                <p className="text-muted-foreground text-sm">Discover hidden gems and untouched sandbars across the beautiful Bulalacao archipelago.</p>
               </div>
               <div className="flex flex-col items-center text-center space-y-4 p-6 rounded-2xl hover:bg-primary/5 transition-colors">
                 <div className="p-4 bg-primary/10 rounded-full">
-                  <ShieldCheck className="h-8 w-8 text-primary" />
+                  <Waves className="h-8 w-8 text-primary" />
                 </div>
-                <h3 className="font-headline text-xl font-bold">Sustainable Stay</h3>
-                <p className="text-muted-foreground text-sm">Our commitment to eco-friendly practices ensures that we preserve the beauty of our island for generations.</p>
+                <h3 className="font-headline text-xl font-bold">Water Activities</h3>
+                <p className="text-muted-foreground text-sm">Dive into crystal clear waters with snorkeling, kayaking, and paddleboarding adventures.</p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Featured Accommodations */}
+        {/* Accommodations - Floating Cottages */}
         <section className="py-20 bg-slate-50">
           <div className="container mx-auto px-4">
             <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-4">
               <div className="space-y-2">
-                <span className="text-primary font-bold tracking-widest text-xs uppercase">Sanctuary</span>
-                <h2 className="font-headline text-3xl md:text-4xl font-bold text-slate-900">Our Accommodations</h2>
+                <span className="text-primary font-bold tracking-widest text-xs uppercase">Accommodation</span>
+                <h2 className="font-headline text-3xl md:text-4xl font-bold text-slate-900">Floating Cottages</h2>
               </div>
               <Link href="/accommodations">
                 <Button variant="link" className="text-primary font-bold gap-2 p-0">
-                  View All Rooms <ArrowRight className="h-4 w-4" />
+                  View All Options <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
             </div>
@@ -144,17 +138,17 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Featured Tours */}
+        {/* Island Hopping & Water Activities */}
         <section className="py-20 bg-white">
           <div className="container mx-auto px-4">
             <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-4">
               <div className="space-y-2">
                 <span className="text-primary font-bold tracking-widest text-xs uppercase">Adventure</span>
-                <h2 className="font-headline text-3xl md:text-4xl font-bold text-slate-900">Island Discoveries</h2>
+                <h2 className="font-headline text-3xl md:text-4xl font-bold text-slate-900">Island Hopping & Water Activities</h2>
               </div>
               <Link href="/tours">
                 <Button variant="link" className="text-primary font-bold gap-2 p-0">
-                  See All Tours <ArrowRight className="h-4 w-4" />
+                  Explore More <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
             </div>
@@ -170,10 +164,10 @@ export default function Home() {
                 ))}
                 <div className="bg-primary rounded-3xl p-8 flex flex-col justify-center items-start text-primary-foreground space-y-4 shadow-xl">
                   <div className="p-3 bg-white/20 rounded-xl">
-                    <Waves className="h-6 w-6 text-white" />
+                    <Anchor className="h-6 w-6 text-white" />
                   </div>
-                  <h3 className="font-headline text-2xl font-bold leading-tight">Exclusive Combo Packages</h3>
-                  <p className="text-primary-foreground/90 text-sm">Save up to 15% when you book your stay and tours together.</p>
+                  <h3 className="font-headline text-2xl font-bold leading-tight">All-Inclusive Day Pass</h3>
+                  <p className="text-primary-foreground/90 text-sm">Enjoy a full day of water activities and island exploration with lunch included.</p>
                   <Button variant="secondary" className="font-bold rounded-full w-full">Inquire Now</Button>
                 </div>
               </div>

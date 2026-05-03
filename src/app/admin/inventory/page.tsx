@@ -61,20 +61,20 @@ export default function AdminInventoryPage() {
       const roomsCol = collection(firestore, "rooms");
       const sampleRooms = [
         {
+          name: "Signature Floating Cottage",
+          price: 4500,
+          capacity: 4,
+          imageUrl: PlaceHolderImages.find(img => img.id === "floating-cottage")?.imageUrl || "",
+          description: "Our premier over-water experience. This floating cottage offers panoramic views of the bay and direct access to the sea for a refreshing morning swim.",
+          keyFeatures: ["Over-water", "Private Deck", "2 Bedrooms", "Solar Powered"]
+        },
+        {
           name: "Standard Shore Cottage",
           price: 2500,
           capacity: 2,
           imageUrl: PlaceHolderImages.find(img => img.id === "beachfront-villa")?.imageUrl || "",
           description: "Nestled just steps away from the crystal clear waters of Balatasan, our Standard Shore Cottage offers an authentic tropical experience.",
           keyFeatures: ["Beachfront", "Air Conditioning", "Queen Bed", "Free WiFi"]
-        },
-        {
-          name: "Luxury Glamping Tent",
-          price: 3500,
-          capacity: 3,
-          imageUrl: PlaceHolderImages.find(img => img.id === "cottage-glamping")?.imageUrl || "",
-          description: "Experience nature without sacrificing luxury in our spacious glamping tents right by the ocean.",
-          keyFeatures: ["Ocean View", "Private Deck", "Breakfast Included", "Plush Bedding"]
         }
       ];
 
@@ -86,14 +86,24 @@ export default function AdminInventoryPage() {
       const toursCol = collection(firestore, "tours");
       const sampleTours = [
         {
-          title: "Bulalacao Island Hopping",
-          name: "Bulalacao Island Hopping",
-          price: 1500,
-          pricePerPerson: 1500,
-          duration: "6 Hours",
+          title: "Ultimate Island Hopping",
+          name: "Ultimate Island Hopping",
+          price: 2500,
+          pricePerPerson: 2500,
+          duration: "Full Day",
           imageUrl: PlaceHolderImages.find(img => img.id === "island-hopping")?.imageUrl || "",
-          description: "Embark on an unforgettable journey through the pristine islands of Bulalacao.",
-          keyFeatures: ["Snorkeling", "Picnic Lunch", "Local Guide", "Boat Transfer"]
+          description: "Explore the 13 pristine islands of Bulalacao. Discover hidden lagoons, white sandbars, and untouched coral reefs.",
+          keyFeatures: ["Island Hopping", "Snorkeling", "Lunch Included", "Professional Guide"]
+        },
+        {
+          title: "Premium Water Activities",
+          name: "Premium Water Activities",
+          price: 1800,
+          pricePerPerson: 1800,
+          duration: "4 Hours",
+          imageUrl: PlaceHolderImages.find(img => img.id === "water-activity")?.imageUrl || "",
+          description: "A comprehensive water sports package including kayaking, stand-up paddleboarding, and a guided snorkeling session in the marine sanctuary.",
+          keyFeatures: ["Water Activity", "Kayaking", "Snorkeling", "Safety Gear"]
         }
       ];
 
@@ -101,7 +111,7 @@ export default function AdminInventoryPage() {
         addDocumentNonBlocking(toursCol, tour);
       }
 
-      toast({ title: "Database Seeded", description: "Sample catalog items have been added." });
+      toast({ title: "Database Seeded", description: "Floating cottages and Water activities have been added." });
     } catch (e) {
       toast({ variant: "destructive", title: "Seeding failed" });
     } finally {
@@ -207,34 +217,6 @@ export default function AdminInventoryPage() {
     );
   }
 
-  // Master admin who hasn't initialized should go to dashboard first
-  if (isMasterAdminEmail && !hasAdminRecord) {
-    return (
-      <div className="flex min-h-screen flex-col bg-secondary/10">
-        <Navbar />
-        <main className="flex-grow flex items-center justify-center p-4">
-          <Card className="max-w-md text-center border-none shadow-xl">
-            <CardHeader>
-              <div className="mx-auto bg-primary/10 p-4 rounded-full w-fit mb-4">
-                <ShieldAlert className="h-12 w-12 text-primary" />
-              </div>
-              <CardTitle>Setup Required</CardTitle>
-              <CardDescription>
-                Please initialize your admin record in the dashboard before managing inventory.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link href="/admin/dashboard">
-                <Button className="w-full">Go to Dashboard</Button>
-              </Link>
-            </CardContent>
-          </Card>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
-
   const items = activeTab === "rooms" ? rooms : tours;
 
   return (
@@ -276,7 +258,7 @@ export default function AdminInventoryPage() {
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Name / Title</label>
                       <Input 
-                        placeholder={activeTab === "rooms" ? "e.g. Deluxe Shore Cottage" : "e.g. Island Adventure"} 
+                        placeholder={activeTab === "rooms" ? "e.g. Floating Cottage" : "e.g. Island Hopping"} 
                         value={formData.name}
                         onChange={e => setFormData({...formData, name: e.target.value})}
                       />
