@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Navbar } from "@/components/navbar";
@@ -32,9 +31,9 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking, useUser, setDocumentNonBlocking, useDoc } from "@/firebase";
-import { collectionGroup, query, orderBy, doc } from "firebase/firestore";
+import { collectionGroup, query, doc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 
 export default function AdminDashboard() {
   const firestore = useFirestore();
@@ -53,17 +52,26 @@ export default function AdminDashboard() {
   const isMasterAdminEmail = user?.email?.toLowerCase() === "admin@gmail.com";
   const hasAdminRecord = !!adminRole;
   
-  // CRITICAL: We only load data if the user has an explicit record in 'roles_admin'.
-  // Even for the master admin, we require them to "Initialize" first to ensure 
-  // the security rules have a concrete document to check against, avoiding race conditions.
+  // Only load data if we have confirmed admin status
   const canLoadData = !isUserLoading && !isAdminRoleLoading && hasAdminRecord;
 
   const bookingsQuery = useMemoFirebase(() => {
     if (!firestore || !user || !canLoadData) return null;
-    return query(collectionGroup(firestore, "bookings"), orderBy("startDate", "desc"));
+    // Removed orderBy to avoid missing index errors which manifest as permission denied
+    return query(collectionGroup(firestore, "bookings"));
   }, [firestore, user, canLoadData]);
 
-  const { data: bookings, isLoading: isBookingsLoading } = useCollection(bookingsQuery);
+  const { data: rawBookings, isLoading: isBookingsLoading } = useCollection(bookingsQuery);
+
+  // Sort bookings client-side
+  const bookings = useMemo(() => {
+    if (!rawBookings) return [];
+    return [...rawBookings].sort((a, b) => {
+      const dateA = a.startDate || "";
+      const dateB = b.startDate || "";
+      return dateB.localeCompare(dateA);
+    });
+  }, [rawBookings]);
 
   const updateStatus = (userId: string, bookingId: string, status: string) => {
     if (!firestore) return;
@@ -81,17 +89,17 @@ export default function AdminDashboard() {
     const adminRef = doc(firestore, "roles_admin", user.uid);
     setDocumentNonBlocking(adminRef, { 
       email: user.email, 
-      assignedAt: new Date().toISOString() 
+      assignedAt: new Date().toISOString(),
+      role: 'admin'
     }, { merge: true });
     
     toast({
       title: "Admin Initialized",
-      description: "Database record created. You now have full persistent administrative rights.",
+      description: "Database record created. You now have full administrative rights.",
     });
     setIsInitializing(false);
   };
 
-  // Show global loader while determining identity
   if (isUserLoading || isAdminRoleLoading) {
     return (
       <div className="flex min-h-screen flex-col">
@@ -104,7 +112,6 @@ export default function AdminDashboard() {
     );
   }
 
-  // If not master admin and no record exists, deny access
   if (!isMasterAdminEmail && !hasAdminRecord) {
     return (
       <div className="flex min-h-screen flex-col bg-secondary/10">
@@ -130,7 +137,6 @@ export default function AdminDashboard() {
     );
   }
 
-  // If master admin but no record yet, show initialization screen instead of crashing
   if (isMasterAdminEmail && !hasAdminRecord) {
     return (
       <div className="flex min-h-screen flex-col bg-secondary/10">
@@ -143,7 +149,7 @@ export default function AdminDashboard() {
               </div>
               <CardTitle>Admin Setup Required</CardTitle>
               <CardDescription>
-                Welcome, {user?.email}. To access global data, you must first initialize your admin record in the database.
+                Welcome, {user?.email}. To access global data, you must first initialize your admin record.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -164,12 +170,12 @@ export default function AdminDashboard() {
   }
 
   const stats = [
-    { label: "Total Bookings", value: bookings?.length || "0", icon: CalendarIcon, color: "text-blue-500", bg: "bg-blue-50" },
-    { label: "Pending", value: bookings?.filter(b => b.status === "Pending").length || "0", icon: Clock, color: "text-yellow-500", bg: "bg-yellow-50" },
-    { label: "Confirmed", value: bookings?.filter(b => b.status === "Confirmed").length || "0", icon: CheckCircle, color: "text-green-500", bg: "bg-green-50" },
+    { label: "Total Bookings", value: bookings.length.toString(), icon: CalendarIcon, color: "text-blue-500", bg: "bg-blue-50" },
+    { label: "Pending", value: bookings.filter(b => b.status === "Pending").length.toString(), icon: Clock, color: "text-yellow-500", bg: "bg-yellow-50" },
+    { label: "Confirmed", value: bookings.filter(b => b.status === "Confirmed").length.toString(), icon: CheckCircle, color: "text-green-500", bg: "bg-green-50" },
     { 
       label: "Revenue", 
-      value: `₱${bookings?.reduce((acc, b) => acc + (b.totalPrice || 0), 0).toLocaleString() || "0"}`, 
+      value: `₱${bookings.reduce((acc, b) => acc + (b.totalPrice || 0), 0).toLocaleString()}`, 
       icon: TrendingUp, 
       color: "text-primary", 
       bg: "bg-primary/5" 
@@ -180,14 +186,11 @@ export default function AdminDashboard() {
     <div className="flex min-h-screen flex-col bg-secondary/10">
       <Navbar />
       <main className="flex-grow container mx-auto py-10 px-4 space-y-8">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-          <div>
-            <h1 className="text-3xl font-headline font-bold text-primary">Admin Dashboard</h1>
-            <p className="text-muted-foreground">Monitor resort bookings and performance in real-time.</p>
-          </div>
+        <div>
+          <h1 className="text-3xl font-headline font-bold text-primary">Admin Dashboard</h1>
+          <p className="text-muted-foreground">Monitor resort bookings and performance in real-time.</p>
         </div>
 
-        {/* Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {stats.map((stat, i) => (
             <Card key={i} className="border-none shadow-sm">
@@ -206,20 +209,17 @@ export default function AdminDashboard() {
           ))}
         </div>
 
-        {/* Recent Bookings Table */}
         <Card className="border-none shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle>Global Reservations</CardTitle>
-              <CardDescription>Manage guest booking requests across all users.</CardDescription>
-            </div>
+          <CardHeader>
+            <CardTitle>Global Reservations</CardTitle>
+            <CardDescription>Manage guest booking requests across all users.</CardDescription>
           </CardHeader>
           <CardContent>
             {isBookingsLoading ? (
               <div className="flex justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
-            ) : !bookings || bookings.length === 0 ? (
+            ) : bookings.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground">
                 No bookings found in the system.
               </div>
@@ -228,8 +228,8 @@ export default function AdminDashboard() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Booking ID</TableHead>
                       <TableHead>Guest</TableHead>
+                      <TableHead>Item</TableHead>
                       <TableHead>Dates</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Amount</TableHead>
@@ -239,45 +239,34 @@ export default function AdminDashboard() {
                   <TableBody>
                     {bookings.map((booking) => (
                       <TableRow key={booking.id}>
-                        <TableCell className="font-mono text-xs font-semibold">{booking.id.slice(0, 8)}</TableCell>
-                        <TableCell className="font-medium">
-                          <div>
-                            <p>{booking.guestName}</p>
-                            <p className="text-[10px] text-muted-foreground">{booking.contactNumber}</p>
-                          </div>
+                        <TableCell>
+                          <div className="font-medium">{booking.guestName}</div>
+                          <div className="text-xs text-muted-foreground">{booking.contactNumber}</div>
                         </TableCell>
-                        <TableCell className="text-muted-foreground">{booking.startDate}</TableCell>
+                        <TableCell>{booking.itemName}</TableCell>
+                        <TableCell className="text-xs">{booking.startDate} to {booking.endDate}</TableCell>
                         <TableCell>
                           <Badge 
                             variant={booking.status === "Confirmed" ? "default" : booking.status === "Pending" ? "secondary" : "destructive"}
-                            className="capitalize"
                           >
                             {booking.status}
                           </Badge>
                         </TableCell>
                         <TableCell className="font-bold text-primary">₱{booking.totalPrice?.toLocaleString()}</TableCell>
                         <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="w-40">
-                                <DropdownMenuItem 
-                                  className="gap-2 text-green-600"
-                                  onClick={() => updateStatus(booking.userId, booking.id, "Confirmed")}
-                                >
-                                  <Check className="h-4 w-4" /> Confirm
-                                </DropdownMenuItem>
-                                <DropdownMenuItem 
-                                  className="gap-2 text-destructive"
-                                  onClick={() => updateStatus(booking.userId, booking.id, "Cancelled")}
-                                >
-                                  <X className="h-4 w-4" /> Cancel
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon"><MoreVertical className="h-4 w-4" /></Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => updateStatus(booking.userId, booking.id, "Confirmed")}>
+                                <Check className="mr-2 h-4 w-4 text-green-600" /> Confirm
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => updateStatus(booking.userId, booking.id, "Cancelled")}>
+                                <X className="mr-2 h-4 w-4 text-destructive" /> Cancel
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     ))}
