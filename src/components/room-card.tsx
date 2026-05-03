@@ -21,8 +21,8 @@ export function RoomCard({ room }: RoomCardProps) {
     <Card className="overflow-hidden group hover:shadow-lg transition-all duration-300 border-none bg-card/50 backdrop-blur">
       <div className="relative h-56 w-full overflow-hidden">
         <Image
-          src={room.imageUrl}
-          alt={room.name}
+          src={room.imageUrl || "https://picsum.photos/seed/room/600/400"}
+          alt={room.name || "Cottage image"}
           fill
           className="object-cover transition-transform duration-500 group-hover:scale-105"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"

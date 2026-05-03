@@ -9,7 +9,8 @@ import Link from "next/link";
 interface TourCardProps {
   tour: {
     id: string;
-    title: string;
+    title?: string;
+    name?: string;
     pricePerPerson: number;
     duration: string;
     imageUrl: string;
@@ -18,12 +19,14 @@ interface TourCardProps {
 }
 
 export function TourCard({ tour }: TourCardProps) {
+  const displayTitle = tour.title || tour.name || "Tour Experience";
+
   return (
     <Card className="overflow-hidden group hover:shadow-lg transition-all duration-300 border-none bg-card/50 backdrop-blur">
       <div className="relative h-48 w-full overflow-hidden">
         <Image
-          src={tour.imageUrl}
-          alt={tour.title}
+          src={tour.imageUrl || "https://picsum.photos/seed/tour/600/400"}
+          alt={displayTitle}
           fill
           className="object-cover transition-transform duration-500 group-hover:scale-105"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
@@ -33,7 +36,7 @@ export function TourCard({ tour }: TourCardProps) {
         </Badge>
       </div>
       <CardHeader className="pt-6 pb-2">
-        <h3 className="font-headline text-lg font-bold">{tour.title}</h3>
+        <h3 className="font-headline text-lg font-bold">{displayTitle}</h3>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-muted-foreground text-xs line-clamp-2">
