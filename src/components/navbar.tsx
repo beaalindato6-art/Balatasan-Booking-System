@@ -31,6 +31,10 @@ export function Navbar() {
 
   const { data: adminRole } = useDoc(adminDocRef);
 
+  // Check if user is the designated admin email for prototype convenience
+  const isDesignatedAdmin = user?.email?.toLowerCase() === "admin@gmail.com";
+  const hasAdminAccess = !!adminRole || isDesignatedAdmin;
+
   const handleSignOut = () => {
     signOut(auth);
   };
@@ -70,7 +74,7 @@ export function Navbar() {
                     My Bookings
                   </Button>
                 </Link>
-                {adminRole && (
+                {hasAdminAccess && (
                   <div className="flex gap-2">
                     <Link href="/admin/dashboard">
                       <Button variant="outline" size="sm" className="gap-2 border-primary/20 text-primary">
@@ -136,7 +140,7 @@ export function Navbar() {
                     My Bookings
                   </Button>
                 </Link>
-                {adminRole && (
+                {hasAdminAccess && (
                   <>
                     <Link href="/admin/dashboard" onClick={() => setIsOpen(false)}>
                       <Button variant="outline" className="w-full justify-start gap-2">

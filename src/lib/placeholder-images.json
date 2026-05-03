@@ -3,31 +3,31 @@
     {
       "id": "hero-beach",
       "description": "Aerial view of a pristine tropical beach with turquoise water",
-      "imageUrl": "https://picsum.photos/seed/resort-hero/1200/600",
+      "imageUrl": "https://picsum.photos/seed/balatasan-paradise/1200/600",
       "imageHint": "tropical beach"
     },
     {
       "id": "cottage-glamping",
       "description": "Luxurious eco-friendly glamping tent near the shore",
-      "imageUrl": "https://picsum.photos/seed/glamping/600/400",
+      "imageUrl": "https://picsum.photos/seed/glamping-tent/600/400",
       "imageHint": "glamping tent"
     },
     {
       "id": "beachfront-villa",
       "description": "Modern beachfront villa with native architectural elements",
-      "imageUrl": "https://picsum.photos/seed/villa/600/400",
+      "imageUrl": "https://picsum.photos/seed/tropical-villa/600/400",
       "imageHint": "beachfront cottage"
     },
     {
       "id": "island-hopping",
       "description": "Small wooden boat on clear blue water near limestone cliffs",
-      "imageUrl": "https://picsum.photos/seed/island-tour/600/400",
+      "imageUrl": "https://picsum.photos/seed/island-hopping-tour/600/400",
       "imageHint": "island hopping"
     },
     {
       "id": "waterfall-trek",
       "description": "Lush green jungle waterfall with a natural swimming pool",
-      "imageUrl": "https://picsum.photos/seed/waterfall/600/400",
+      "imageUrl": "https://picsum.photos/seed/jungle-waterfall/600/400",
       "imageHint": "jungle waterfall"
     }
   ]
