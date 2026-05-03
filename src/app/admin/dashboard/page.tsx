@@ -52,16 +52,17 @@ export default function AdminDashboard() {
   const isDesignatedAdmin = user?.email?.toLowerCase() === "admin@gmail.com";
   const hasAdminPrivileges = !!adminRole || isDesignatedAdmin;
 
-  // Only run the global bookings query if the user is verified as an admin
+  /**
+   * IMPORTANT: To prevent "Permission Denied" errors, we only trigger the 
+   * collectionGroup query once we have verified the adminRole exists in the database.
+   * If the user is the designated admin but lacks the document, they must click 
+   * "Initialize Admin" first. This avoids race conditions between Auth and Rules.
+   */
   const bookingsQuery = useMemoFirebase(() => {
-    // Prevent query if we haven't finished checking permissions
-    if (!firestore || !user || !hasAdminPrivileges) return null;
+    if (!firestore || !user || !adminRole) return null;
     
-    // If not the hardcoded admin, wait until we've at least checked the DB for a role
-    if (!isDesignatedAdmin && isAdminRoleLoading) return null;
-
     return query(collectionGroup(firestore, "bookings"), orderBy("startDate", "desc"));
-  }, [firestore, user, hasAdminPrivileges, isDesignatedAdmin, isAdminRoleLoading]);
+  }, [firestore, user, adminRole]);
 
   const { data: bookings, isLoading: isBookingsLoading } = useCollection(bookingsQuery);
 
@@ -152,7 +153,7 @@ export default function AdminDashboard() {
             <p className="text-muted-foreground">Monitor resort bookings and performance in real-time.</p>
           </div>
           <div className="flex gap-2">
-            {!adminRole && (
+            {!adminRole && isDesignatedAdmin && (
               <Button 
                 variant="outline" 
                 className="gap-2 border-primary/20 text-primary hover:bg-primary/5"
@@ -160,7 +161,7 @@ export default function AdminDashboard() {
                 disabled={isInitializing}
               >
                 <ShieldAlert className="h-4 w-4" />
-                Initialize Admin Doc
+                Initialize Admin Rights
               </Button>
             )}
           </div>
@@ -194,7 +195,14 @@ export default function AdminDashboard() {
             </div>
           </CardHeader>
           <CardContent>
-            {isBookingsLoading ? (
+            {!adminRole ? (
+              <div className="text-center py-12 space-y-4">
+                <p className="text-muted-foreground">To view live data, please initialize your administrator record.</p>
+                <Button onClick={handleInitializeAdmin} disabled={isInitializing}>
+                  Initialize Admin Now
+                </Button>
+              </div>
+            ) : isBookingsLoading ? (
               <div className="flex justify-center py-12">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
