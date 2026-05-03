@@ -88,21 +88,21 @@ export default function Home() {
                 <div className="p-4 bg-primary/10 rounded-full">
                   <Anchor className="h-8 w-8 text-primary" />
                 </div>
-                <h3 className="font-headline text-xl font-bold">Floating Cottages</h3>
+                <h3 className="font-headline text-xl font-bold">Floating cottage</h3>
                 <p className="text-muted-foreground text-sm">Sleep on the water and wake up to the sound of gentle waves in our signature floating accommodations.</p>
               </div>
               <div className="flex flex-col items-center text-center space-y-4 p-6 rounded-2xl hover:bg-primary/5 transition-colors">
                 <div className="p-4 bg-primary/10 rounded-full">
                   <Compass className="h-8 w-8 text-primary" />
                 </div>
-                <h3 className="font-headline text-xl font-bold">Island Hopping</h3>
+                <h3 className="font-headline text-xl font-bold">Island hopping</h3>
                 <p className="text-muted-foreground text-sm">Discover hidden gems and untouched sandbars across the beautiful Bulalacao archipelago.</p>
               </div>
               <div className="flex flex-col items-center text-center space-y-4 p-6 rounded-2xl hover:bg-primary/5 transition-colors">
                 <div className="p-4 bg-primary/10 rounded-full">
                   <Waves className="h-8 w-8 text-primary" />
                 </div>
-                <h3 className="font-headline text-xl font-bold">Water Activities</h3>
+                <h3 className="font-headline text-xl font-bold">Water activity</h3>
                 <p className="text-muted-foreground text-sm">Dive into crystal clear waters with snorkeling, kayaking, and paddleboarding adventures.</p>
               </div>
             </div>
@@ -115,7 +115,7 @@ export default function Home() {
             <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-4">
               <div className="space-y-2">
                 <span className="text-primary font-bold tracking-widest text-xs uppercase">Accommodation</span>
-                <h2 className="font-headline text-3xl md:text-4xl font-bold text-slate-900">Floating Cottages</h2>
+                <h2 className="font-headline text-3xl md:text-4xl font-bold text-slate-900">Floating cottage</h2>
               </div>
               <Link href="/accommodations">
                 <Button variant="link" className="text-primary font-bold gap-2 p-0">
@@ -144,7 +144,7 @@ export default function Home() {
             <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-4">
               <div className="space-y-2">
                 <span className="text-primary font-bold tracking-widest text-xs uppercase">Adventure</span>
-                <h2 className="font-headline text-3xl md:text-4xl font-bold text-slate-900">Island Hopping & Water Activities</h2>
+                <h2 className="font-headline text-3xl md:text-4xl font-bold text-slate-900">Island hopping & Water activity</h2>
               </div>
               <Link href="/tours">
                 <Button variant="link" className="text-primary font-bold gap-2 p-0">

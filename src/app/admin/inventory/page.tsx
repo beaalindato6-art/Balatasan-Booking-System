@@ -61,7 +61,7 @@ export default function AdminInventoryPage() {
       const roomsCol = collection(firestore, "rooms");
       const sampleRooms = [
         {
-          name: "Signature Floating Cottage",
+          name: "Floating cottage",
           price: 4500,
           capacity: 4,
           imageUrl: PlaceHolderImages.find(img => img.id === "floating-cottage")?.imageUrl || "",
@@ -86,8 +86,8 @@ export default function AdminInventoryPage() {
       const toursCol = collection(firestore, "tours");
       const sampleTours = [
         {
-          title: "Ultimate Island Hopping",
-          name: "Ultimate Island Hopping",
+          title: "Island hopping",
+          name: "Island hopping",
           price: 2500,
           pricePerPerson: 2500,
           duration: "Full Day",
@@ -96,8 +96,8 @@ export default function AdminInventoryPage() {
           keyFeatures: ["Island Hopping", "Snorkeling", "Lunch Included", "Professional Guide"]
         },
         {
-          title: "Premium Water Activities",
-          name: "Premium Water Activities",
+          title: "Water activity",
+          name: "Water activity",
           price: 1800,
           pricePerPerson: 1800,
           duration: "4 Hours",
@@ -258,7 +258,7 @@ export default function AdminInventoryPage() {
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Name / Title</label>
                       <Input 
-                        placeholder={activeTab === "rooms" ? "e.g. Floating Cottage" : "e.g. Island Hopping"} 
+                        placeholder={activeTab === "rooms" ? "e.g. Floating cottage" : "e.g. Island hopping"} 
                         value={formData.name}
                         onChange={e => setFormData({...formData, name: e.target.value})}
                       />
