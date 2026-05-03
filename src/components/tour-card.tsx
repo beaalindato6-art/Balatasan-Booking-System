@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import { Clock, ArrowRight, Eye } from "lucide-react";
+import { Clock, ArrowRight, Eye, Timer } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -24,10 +24,13 @@ interface TourCardProps {
 export function TourCard({ tour }: TourCardProps) {
   const displayTitle = tour.title || tour.name || "Tour Experience";
   
-  // Use pricePerPerson, fall back to price, then default to 500 for flying fish or 1000 for others
+  // Specific logic for Jet Ski and Flying Fish
   const isFlyingFish = displayTitle.toLowerCase().includes("flying fish");
-  const defaultRate = isFlyingFish ? 500 : 1000;
+  const isJetSki = displayTitle.toLowerCase().includes("jet ski");
+  
+  const defaultRate = isJetSki ? 150 : (isFlyingFish ? 500 : 1000);
   const rate = tour.pricePerPerson ?? tour.price ?? defaultRate;
+  const unitLabel = isJetSki ? "min" : "pax";
 
   return (
     <Card className="overflow-hidden group hover:shadow-lg transition-all duration-300 border-none bg-white rounded-2xl">
@@ -52,12 +55,12 @@ export function TourCard({ tour }: TourCardProps) {
         </p>
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center gap-2 text-[#12AFAB]">
-            <Clock className="h-5 w-5" />
+            {isJetSki ? <Timer className="h-5 w-5" /> : <Clock className="h-5 w-5" />}
             <span className="font-medium">{tour.duration}</span>
           </div>
           <div className="font-bold text-[#12AFAB] flex items-center gap-1">
             <span className="text-lg">₱</span>
-            <span>{rate.toLocaleString()} <span className="text-xs text-slate-400 font-normal">/ pax</span></span>
+            <span>{rate.toLocaleString()} <span className="text-xs text-slate-400 font-normal">/ {unitLabel}</span></span>
           </div>
         </div>
       </CardContent>

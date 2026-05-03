@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Clock, Users, Shield, MapPin, Star, Calendar as CalendarIcon, Loader2, CreditCard, ShieldCheck } from "lucide-react";
+import { Clock, Users, Shield, MapPin, Star, Calendar as CalendarIcon, Loader2, CreditCard, ShieldCheck, Timer } from "lucide-react";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useUser, useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from "@/firebase";
@@ -31,21 +31,27 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
   const [isBooking, setIsBooking] = useState(false);
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [guests, setGuests] = useState("1");
+  const [durationMinutes, setDurationMinutes] = useState("15");
 
   const tourRef = useMemoFirebase(() => firestore ? doc(firestore, "tours", id) : null, [firestore, id]);
   const { data: tour, isLoading: isTourLoading } = useDoc(tourRef);
 
-  // Strictly follow per-person rate
   const displayTitle = tour?.name || tour?.title || "";
   const isFlyingFish = displayTitle.toLowerCase().includes("flying fish");
-  const defaultRate = isFlyingFish ? 500 : 1000;
+  const isJetSki = displayTitle.toLowerCase().includes("jet ski");
+  
+  // Specific pricing logic
+  const defaultRate = isJetSki ? 150 : (isFlyingFish ? 500 : 1000);
   const individualRate = tour?.pricePerPerson ?? tour?.price ?? defaultRate;
   
   const guestCount = parseInt(guests);
-  const totalPrice = individualRate * guestCount;
+  const minutes = parseInt(durationMinutes);
+  
+  // Jet Ski is per minute, others are per person
+  const totalPrice = isJetSki ? (individualRate * minutes) : (individualRate * guestCount);
 
-  // Use dynamic capacity if available
-  const maxCapacity = tour?.capacity ? parseInt(tour.capacity.toString()) : (isFlyingFish ? 3 : 10);
+  // Dynamic capacity
+  const maxCapacity = tour?.capacity ? parseInt(tour.capacity.toString()) : (isFlyingFish ? 3 : (isJetSki ? 2 : 10));
 
   const handleBookTour = () => {
     if (!user) {
@@ -73,6 +79,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
       status: "Pending Payment",
       totalPrice: totalPrice,
       guestCount: guestCount,
+      duration: isJetSki ? `${minutes} Minutes` : (tour.duration || "Custom"),
       guestName: user.displayName || user.email?.split('@')[0] || "Guest",
       contactNumber: "Not provided",
       createdAt: new Date().toISOString()
@@ -84,7 +91,9 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
       .then(() => {
         toast({
           title: "Adventure Requested!",
-          description: "Please check 'My Bookings' for G-Cash payment instructions.",
+          description: isJetSki 
+            ? `Your ${minutes}-minute Jet Ski ride is requested. Check 'My Bookings' for payment.`
+            : "Please check 'My Bookings' for G-Cash payment instructions.",
         });
         router.push("/my-bookings");
       })
@@ -150,7 +159,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                 <div className="flex gap-8 py-4 border-y">
                   <div className="flex flex-col items-center gap-1">
                     <Clock className="h-6 w-6 text-primary" />
-                    <span className="text-xs font-medium">{tour.duration || "Custom"}</span>
+                    <span className="text-xs font-medium">{isJetSki ? `${minutes} mins` : (tour.duration || "Custom")}</span>
                   </div>
                   <div className="flex flex-col items-center gap-1">
                     <Users className="h-6 w-6 text-primary" />
@@ -184,7 +193,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                 <CardContent className="p-8 space-y-6">
                   <div className="flex justify-between items-baseline">
                     <span className="text-3xl font-bold text-primary">₱{(individualRate).toLocaleString()}</span>
-                    <span className="text-muted-foreground font-medium">/ person</span>
+                    <span className="text-muted-foreground font-medium">{isJetSki ? "/ minute" : "/ person"}</span>
                   </div>
 
                   <Separator />
@@ -219,30 +228,48 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                       </Popover>
                     </div>
 
-                    <div className="space-y-2">
-                      <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1 ml-1 mb-1">
-                        Number of guests
-                      </label>
-                      <Select value={guests} onValueChange={setGuests}>
-                        <SelectTrigger className="w-full h-12 font-semibold rounded-2xl bg-background/50 border-2 border-primary focus:ring-primary focus:border-primary px-4">
-                          <SelectValue placeholder="1" />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-xl border-primary/10 shadow-xl">
-                          {Array.from({ length: maxCapacity }, (_, i) => i + 1).map((num) => (
-                            <SelectItem 
-                              key={num} 
-                              value={num.toString()} 
-                              className="focus:bg-primary focus:text-white rounded-md m-1 py-2 cursor-pointer transition-colors"
-                            >
-                              {num}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <p className="text-[10px] text-muted-foreground px-1">
-                        Maximum {maxCapacity} guests allowed.
-                      </p>
-                    </div>
+                    {isJetSki ? (
+                      <div className="space-y-2">
+                        <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1 ml-1 mb-1">
+                          Select Duration
+                        </label>
+                        <Select value={durationMinutes} onValueChange={setDurationMinutes}>
+                          <SelectTrigger className="w-full h-12 font-semibold rounded-2xl bg-background/50 border-2 border-primary">
+                            <SelectValue placeholder="15 Minutes" />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-xl">
+                            <SelectItem value="15">15 Minutes (₱{(individualRate * 15).toLocaleString()})</SelectItem>
+                            <SelectItem value="30">30 Minutes (₱{(individualRate * 30).toLocaleString()})</SelectItem>
+                            <SelectItem value="60">60 Minutes (₱{(individualRate * 60).toLocaleString()})</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1 ml-1 mb-1">
+                          Number of guests
+                        </label>
+                        <Select value={guests} onValueChange={setGuests}>
+                          <SelectTrigger className="w-full h-12 font-semibold rounded-2xl bg-background/50 border-2 border-primary focus:ring-primary focus:border-primary px-4">
+                            <SelectValue placeholder="1" />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-xl border-primary/10 shadow-xl">
+                            {Array.from({ length: maxCapacity }, (_, i) => i + 1).map((num) => (
+                              <SelectItem 
+                                key={num} 
+                                value={num.toString()} 
+                                className="focus:bg-primary focus:text-white rounded-md m-1 py-2 cursor-pointer transition-colors"
+                              >
+                                {num}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-[10px] text-muted-foreground px-1">
+                          Maximum {maxCapacity} guests allowed.
+                        </p>
+                      </div>
+                    )}
                   </div>
 
                   <Button 
@@ -256,7 +283,10 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                   <div className="space-y-3 pt-4">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">
-                        ₱{individualRate.toLocaleString()} × {guestCount} {guestCount === 1 ? 'person' : 'people'}
+                        {isJetSki 
+                          ? `₱${individualRate.toLocaleString()} × ${minutes} minutes`
+                          : `₱${individualRate.toLocaleString()} × ${guestCount} ${guestCount === 1 ? 'person' : 'people'}`
+                        }
                       </span>
                       <span className="font-semibold">₱{totalPrice.toLocaleString()}</span>
                     </div>

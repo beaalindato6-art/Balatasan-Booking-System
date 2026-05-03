@@ -91,6 +91,17 @@ export default function AdminInventoryPage() {
           keyFeatures: ["High Speed", "Life Vest Included"]
         },
         {
+          title: "Jet Ski",
+          name: "Jet Ski",
+          category: "water-activities",
+          pricePerPerson: 150, 
+          capacity: "2",
+          duration: "Per Minute",
+          imageUrl: "https://www.coltonyacht.com/uploads/202129532/p202107291129533355416.jpg",
+          description: "Experience the thrill of the open sea on our high-performance Jet Skis. Priced at 150 per minute.",
+          keyFeatures: ["High Speed", "Solo or Double"]
+        },
+        {
           title: "Aslom Island Hopping",
           name: "Aslom Island Hopping",
           category: "island-hopping",
@@ -107,7 +118,7 @@ export default function AdminInventoryPage() {
         addDocumentNonBlocking(toursCol, tour);
       }
 
-      toast({ title: "Database Seeded", description: "Demo items added with per-person rates." });
+      toast({ title: "Database Seeded", description: "Demo items added with specialized rates." });
     } catch (e) {
       toast({ variant: "destructive", title: "Seeding failed" });
     } finally {
@@ -205,7 +216,7 @@ export default function AdminInventoryPage() {
         <div className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-3xl font-headline font-bold text-primary">Inventory Management</h1>
-            <p className="text-muted-foreground">Define your rates per 1 person and set maximum guest capacity.</p>
+            <p className="text-muted-foreground">Define your rates (per person or per minute) and set maximum guest capacity.</p>
           </div>
           <div className="flex gap-3">
             <Button variant="outline" className="gap-2" onClick={handleSeedData} disabled={isSeeding}>
@@ -232,7 +243,7 @@ export default function AdminInventoryPage() {
                 <CardHeader>
                   <CardTitle>Item Details</CardTitle>
                   <CardDescription>
-                    Rates entered here should be for **one person only**.
+                    Rates for Jet Ski are treated as **per minute**. All others are **per person**.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -246,10 +257,10 @@ export default function AdminInventoryPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-sm font-medium">Rate per 1 Person (₱)</label>
+                      <label className="text-sm font-medium">Rate (₱ / unit)</label>
                       <Input 
                         type="number" 
-                        placeholder="e.g. 250" 
+                        placeholder="e.g. 150" 
                         value={formData.pricePerPerson}
                         onChange={e => setFormData({...formData, pricePerPerson: e.target.value})}
                       />
@@ -313,7 +324,7 @@ export default function AdminInventoryPage() {
                           {item.name || item.title}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          ₱{(item.pricePerPerson ?? 0).toLocaleString()} / person
+                          ₱{(item.pricePerPerson ?? 0).toLocaleString()} / {(item.name || item.title || "").toLowerCase().includes("jet ski") ? "min" : "pax"}
                         </span>
                       </div>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
