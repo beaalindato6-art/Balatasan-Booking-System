@@ -48,9 +48,9 @@ export default function ToursPage() {
       <main className="flex-grow">
         <section className="bg-primary/5 py-16">
           <div className="container mx-auto px-4 text-center space-y-4">
-            <h1 className="font-headline text-4xl md:text-5xl font-bold text-primary">Island Adventures</h1>
+            <h1 className="font-headline text-4xl md:text-5xl font-bold text-primary">Island Hopping & Water Activities</h1>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Explore the untouched beauty of Mindoro with our expert-led tours. From crystal lagoons to jungle peaks.
+              Explore the untouched beauty of Mindoro with our expert-led tours. From crystal lagoons to turquoise water adventures.
             </p>
           </div>
         </section>

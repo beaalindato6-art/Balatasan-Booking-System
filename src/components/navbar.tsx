@@ -12,8 +12,9 @@ import { signOut } from "firebase/auth";
 
 const navLinks = [
   { name: "Home", href: "/" },
-  { name: "Accommodations", href: "/accommodations" },
-  { name: "Tours", href: "/tours" },
+  { name: "Cottages", href: "/accommodations" },
+  { name: "Island Hopping", href: "/tours" },
+  { name: "Water Activities", href: "/tours" },
 ];
 
 export function Navbar() {
@@ -53,7 +54,7 @@ export function Navbar() {
         <div className="hidden md:flex md:items-center md:gap-6">
           {navLinks.map((link) => (
             <Link
-              key={link.href}
+              key={link.name}
               href={link.href}
               className={cn(
                 "text-sm font-medium transition-colors hover:text-primary",
@@ -115,7 +116,7 @@ export function Navbar() {
         <div className="md:hidden border-t bg-background px-4 py-4 space-y-4">
           {navLinks.map((link) => (
             <Link
-              key={link.href}
+              key={link.name}
               href={link.href}
               className="block text-base font-medium text-muted-foreground"
               onClick={() => setIsOpen(false)}

@@ -48,9 +48,9 @@ export default function AccommodationsPage() {
       <main className="flex-grow">
         <section className="bg-primary/5 py-16">
           <div className="container mx-auto px-4 text-center space-y-4">
-            <h1 className="font-headline text-4xl md:text-5xl font-bold text-primary">Our Accommodations</h1>
+            <h1 className="font-headline text-4xl md:text-5xl font-bold text-primary">Our Cottages</h1>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Choose from our selection of native-inspired cottages and eco-friendly glamping tents. Each designed to connect you with nature.
+              Choose from our selection of native-inspired floating cottages and eco-friendly tents. Each designed to connect you with nature.
             </p>
           </div>
         </section>
@@ -80,7 +80,7 @@ export default function AccommodationsPage() {
             ) : !rooms || rooms.length === 0 ? (
               <div className="text-center py-20 space-y-4">
                 <Hotel className="h-12 w-12 text-muted-foreground mx-auto" />
-                <h3 className="text-xl font-bold">No rooms found</h3>
+                <h3 className="text-xl font-bold">No cottages found</h3>
                 <p className="text-muted-foreground">We are currently updating our catalog. Please check back later.</p>
                 <Link href="/admin/inventory">
                   <Button variant="outline">Manage Inventory (Admin)</Button>
