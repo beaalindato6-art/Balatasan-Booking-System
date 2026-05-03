@@ -24,9 +24,10 @@ interface TourCardProps {
 export function TourCard({ tour }: TourCardProps) {
   const displayTitle = tour.title || tour.name || "Tour Experience";
   
-  // Use dynamic pricePerPerson if available, otherwise default based on item name
+  // Use pricePerPerson, fall back to price, then default to 500 for flying fish or 1000 for others
   const isFlyingFish = displayTitle.toLowerCase().includes("flying fish");
-  const rate = tour.pricePerPerson || (isFlyingFish ? 500 : 1000);
+  const defaultRate = isFlyingFish ? 500 : 1000;
+  const rate = tour.pricePerPerson ?? tour.price ?? defaultRate;
 
   return (
     <Card className="overflow-hidden group hover:shadow-lg transition-all duration-300 border-none bg-white rounded-2xl">

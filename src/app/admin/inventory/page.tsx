@@ -37,7 +37,7 @@ export default function AdminInventoryPage() {
     id: "",
     name: "",
     capacity: "",
-    price: "",
+    pricePerPerson: "",
     description: "",
     keyFeatures: "",
     imageUrl: "https://picsum.photos/seed/resort/600/400"
@@ -56,20 +56,20 @@ export default function AdminInventoryPage() {
       const roomsCol = collection(firestore, "rooms");
       const sampleRooms = [
         {
-          name: "Floating cottage",
-          price: 4500,
-          capacity: "15",
-          imageUrl: PlaceHolderImages.find(img => img.id === "floating-cottage")?.imageUrl || "",
-          description: "Our premier over-water experience. This floating cottage offers panoramic views of the bay and direct access to the sea for a refreshing morning swim.",
-          keyFeatures: ["Over-water", "Private Deck", "Solar Powered"]
-        },
-        {
           name: "Standard Shore Cottage",
-          price: 2500,
-          capacity: "2",
+          pricePerPerson: 250,
+          capacity: "10",
           imageUrl: PlaceHolderImages.find(img => img.id === "beachfront-villa")?.imageUrl || "",
           description: "Nestled just steps away from the crystal clear waters of Balatasan, our Standard Shore Cottage offers an authentic tropical experience.",
           keyFeatures: ["Beachfront", "Air Conditioning", "Queen Bed"]
+        },
+        {
+          name: "Family Floating Cottage",
+          pricePerPerson: 300,
+          capacity: "15",
+          imageUrl: PlaceHolderImages.find(img => img.id === "floating-cottage")?.imageUrl || "",
+          description: "Our premier over-water experience. This floating cottage offers panoramic views of the bay and direct access to the sea.",
+          keyFeatures: ["Over-water", "Private Deck", "Solar Powered"]
         }
       ];
 
@@ -87,8 +87,8 @@ export default function AdminInventoryPage() {
           capacity: "3",
           duration: "15 Minutes",
           imageUrl: "https://www.merryinflatables.com/products/water-crazy-ufo-towable-boat-inflatable-flying-disco-boat/014-6.png",
-          description: "A high-speed adrenaline rush on the water. Hold on tight as you catch some air on our inflatable flying fish towed by a speed boat.",
-          keyFeatures: ["High Speed", "Maximum 3 People"]
+          description: "A high-speed adrenaline rush on the water. Max 3 people.",
+          keyFeatures: ["High Speed", "Life Vest Included"]
         },
         {
           title: "Aslom Island Hopping",
@@ -98,19 +98,8 @@ export default function AdminInventoryPage() {
           capacity: "10",
           duration: "Full Day",
           imageUrl: "https://lakbay-v3.poggerss.com/places/111/gallery/20251210065541_76f0db3b.jpg",
-          description: "Explore Aslom Islet in Bulalacao, known for its stunning white sand and turquoise waters. Perfect for swimming and photos.",
+          description: "Explore Aslom Islet in Bulalacao, known for its stunning white sand and turquoise waters.",
           keyFeatures: ["White Sand", "Snorkeling", "Lunch Included"]
-        },
-        {
-          title: "Water Activity Splash",
-          name: "Water Activity Splash",
-          category: "water-activities",
-          pricePerPerson: 800, 
-          capacity: "15",
-          duration: "4 Hours",
-          imageUrl: PlaceHolderImages.find(img => img.id === "water-activity")?.imageUrl || "",
-          description: "A comprehensive water sports package including kayaking, stand-up paddleboarding, and a guided snorkeling session.",
-          keyFeatures: ["Kayaking", "Snorkeling", "Safety Gear"]
         }
       ];
 
@@ -118,7 +107,7 @@ export default function AdminInventoryPage() {
         addDocumentNonBlocking(toursCol, tour);
       }
 
-      toast({ title: "Database Seeded", description: "Cottages and Activities have been added." });
+      toast({ title: "Database Seeded", description: "Demo items added with per-person rates." });
     } catch (e) {
       toast({ variant: "destructive", title: "Seeding failed" });
     } finally {
@@ -133,22 +122,14 @@ export default function AdminInventoryPage() {
     const collectionName = isRoom ? "rooms" : "tours";
     const collectionRef = collection(firestore, collectionName);
     
-    const numericPrice = Number(formData.price) || 0;
+    const numericRate = Number(formData.pricePerPerson) || 0;
     
-    const priceData = isRoom 
-      ? { price: numericPrice } 
-      : { pricePerPerson: numericPrice };
-
     const data = {
       ...formData,
-      ...priceData,
+      pricePerPerson: numericRate,
       category: activeTab,
       keyFeatures: formData.keyFeatures.split(",").map(f => f.trim()).filter(f => f !== "")
     };
-
-    if (!isRoom) {
-      delete (data as any).price;
-    }
 
     if (formData.id) {
       const docRef = doc(firestore, collectionName, formData.id);
@@ -158,7 +139,7 @@ export default function AdminInventoryPage() {
     }
 
     toast({ title: "Saved", description: "Item has been saved to the catalog." });
-    setFormData({ id: "", name: "", capacity: "", price: "", description: "", keyFeatures: "", imageUrl: "https://picsum.photos/seed/resort/600/400" });
+    setFormData({ id: "", name: "", capacity: "", pricePerPerson: "", description: "", keyFeatures: "", imageUrl: "https://picsum.photos/seed/resort/600/400" });
   };
 
   const handleDelete = (id: string) => {
@@ -194,7 +175,7 @@ export default function AdminInventoryPage() {
               </div>
               <CardTitle>Access Restricted</CardTitle>
               <CardDescription>
-                You do not have administrative privileges to manage inventory.
+                You do not have administrative privileges.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -224,7 +205,7 @@ export default function AdminInventoryPage() {
         <div className="flex justify-between items-center mb-8">
           <div>
             <h1 className="text-3xl font-headline font-bold text-primary">Inventory Management</h1>
-            <p className="text-muted-foreground">Add and manage your cottages and activities.</p>
+            <p className="text-muted-foreground">Define your rates per 1 person and set maximum guest capacity.</p>
           </div>
           <div className="flex gap-3">
             <Button variant="outline" className="gap-2" onClick={handleSeedData} disabled={isSeeding}>
@@ -251,7 +232,7 @@ export default function AdminInventoryPage() {
                 <CardHeader>
                   <CardTitle>Item Details</CardTitle>
                   <CardDescription>
-                    Enter the core details for this {activeTab === "rooms" ? "cottage" : "experience"}.
+                    Rates entered here should be for **one person only**.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -259,27 +240,27 @@ export default function AdminInventoryPage() {
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Name / Title</label>
                       <Input 
-                        placeholder={activeTab === "rooms" ? "e.g. Floating cottage" : "e.g. Island hopping tour"} 
+                        placeholder="e.g. Standard Cottage" 
                         value={formData.name}
                         onChange={e => setFormData({...formData, name: e.target.value})}
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-sm font-medium">{activeTab === "rooms" ? "Cottage Rate" : "Price Per Person"} (₱)</label>
+                      <label className="text-sm font-medium">Rate per 1 Person (₱)</label>
                       <Input 
                         type="number" 
-                        placeholder="" 
-                        value={formData.price}
-                        onChange={e => setFormData({...formData, price: e.target.value})}
+                        placeholder="e.g. 250" 
+                        value={formData.pricePerPerson}
+                        onChange={e => setFormData({...formData, pricePerPerson: e.target.value})}
                       />
                     </div>
                   </div>
                   
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <label className="text-sm font-medium">Capacity / Max Guests</label>
+                      <label className="text-sm font-medium">Maximum Guests Allowed</label>
                       <Input 
-                        type="text" 
+                        type="number" 
                         placeholder="e.g. 10" 
                         value={formData.capacity}
                         onChange={e => setFormData({...formData, capacity: e.target.value})}
@@ -308,7 +289,7 @@ export default function AdminInventoryPage() {
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Key Features (comma separated)</label>
                     <Input 
-                      placeholder="e.g. Ocean view, Air-conditioned, Breakfast included" 
+                      placeholder="e.g. Ocean view, Breakfast included" 
                       value={formData.keyFeatures}
                       onChange={e => setFormData({...formData, keyFeatures: e.target.value})}
                     />
@@ -320,7 +301,7 @@ export default function AdminInventoryPage() {
             <div className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Existing Items</CardTitle>
+                  <CardTitle className="text-lg">Current Catalog</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 max-h-[500px] overflow-auto">
                   {items?.length === 0 ? (
@@ -332,7 +313,7 @@ export default function AdminInventoryPage() {
                           {item.name || item.title}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          ₱{(item.pricePerPerson ?? item.price ?? 500).toLocaleString()}
+                          ₱{(item.pricePerPerson ?? 0).toLocaleString()} / person
                         </span>
                       </div>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -344,7 +325,7 @@ export default function AdminInventoryPage() {
                             id: item.id,
                             name: item.name || item.title || "",
                             capacity: item.capacity?.toString() || "",
-                            price: (item.pricePerPerson || item.price)?.toString() || "",
+                            pricePerPerson: (item.pricePerPerson ?? item.price ?? 0).toString(),
                             description: item.description || "",
                             keyFeatures: Array.isArray(item.keyFeatures) ? item.keyFeatures.join(", ") : "",
                             imageUrl: item.imageUrl || ""

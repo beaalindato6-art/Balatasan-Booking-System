@@ -37,12 +37,11 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
 
   const nights = checkIn && checkOut ? Math.max(0, differenceInDays(checkOut, checkIn)) : 0;
   const guestCount = parseInt(guests);
+  const maxCapacity = room?.capacity ? parseInt(room.capacity.toString()) : 10;
   
-  // Calculate total price: Flat rate per room per night
-  let totalPrice = 0;
-  if (room) {
-    totalPrice = (room.price || 0) * (nights || 1);
-  }
+  // Calculate total price: Per person per night
+  const ratePerPerson = room?.pricePerPerson || room?.price || 0;
+  const totalPrice = ratePerPerson * guestCount * (nights || 1);
 
   const handleBookNow = () => {
     if (!user) {
@@ -147,7 +146,7 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                 <div className="flex gap-6 py-4 border-y">
                   <div className="flex flex-col items-center gap-1 text-center">
                     <Users className="h-6 w-6 text-primary" />
-                    <span className="text-xs font-medium">{room.capacity} Guests</span>
+                    <span className="text-xs font-medium">Max {maxCapacity} Guests</span>
                   </div>
                   <div className="flex flex-col items-center gap-1 text-center">
                     <Wind className="h-6 w-6 text-primary" />
@@ -184,8 +183,8 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
               <Card className="sticky top-24 border-none shadow-2xl bg-white/50 backdrop-blur">
                 <CardContent className="p-8 space-y-6">
                   <div className="flex justify-between items-baseline">
-                    <span className="text-3xl font-bold text-primary">₱{(room?.price || 0).toLocaleString()}</span>
-                    <span className="text-muted-foreground font-medium">/ night</span>
+                    <span className="text-3xl font-bold text-primary">₱{(ratePerPerson).toLocaleString()}</span>
+                    <span className="text-muted-foreground font-medium">/ person / night</span>
                   </div>
 
                   <Separator />
@@ -226,7 +225,7 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                           <SelectValue placeholder="1" />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-primary/10 shadow-xl">
-                          {Array.from({ length: 20 }, (_, i) => i + 1).map((num) => (
+                          {Array.from({ length: maxCapacity }, (_, i) => i + 1).map((num) => (
                             <SelectItem 
                               key={num} 
                               value={num.toString()} 
@@ -251,7 +250,7 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                   <div className="space-y-3 pt-4">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">
-                        Cottage Rate × {nights} {nights === 1 ? 'night' : 'nights'}
+                        ₱{ratePerPerson.toLocaleString()} × {guestCount} {guestCount === 1 ? 'guest' : 'guests'} × {nights} {nights === 1 ? 'night' : 'nights'}
                       </span>
                       <span className="font-semibold">₱{totalPrice.toLocaleString()}</span>
                     </div>

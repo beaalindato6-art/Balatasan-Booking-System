@@ -35,9 +35,12 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
   const tourRef = useMemoFirebase(() => firestore ? doc(firestore, "tours", id) : null, [firestore, id]);
   const { data: tour, isLoading: isTourLoading } = useDoc(tourRef);
 
-  // Use dynamic pricePerPerson if available, otherwise default based on item name
-  const isFlyingFish = (tour?.name || tour?.title)?.toLowerCase().includes("flying fish");
-  const individualRate = tour?.pricePerPerson || (isFlyingFish ? 500 : 1000);
+  // Strictly follow per-person rate
+  const displayTitle = tour?.name || tour?.title || "";
+  const isFlyingFish = displayTitle.toLowerCase().includes("flying fish");
+  const defaultRate = isFlyingFish ? 500 : 1000;
+  const individualRate = tour?.pricePerPerson ?? tour?.price ?? defaultRate;
+  
   const guestCount = parseInt(guests);
   const totalPrice = individualRate * guestCount;
 
@@ -170,7 +173,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                   <CreditCard className="h-4 w-4 text-primary" />
                   <AlertTitle className="text-primary font-bold">Payment Instructions</AlertTitle>
                   <AlertDescription className="text-sm text-muted-foreground">
-                    Full payment or 50% reservation fee is accepted via G-Cash or Bank Deposit. Our team will verify your booking once the proof of payment is uploaded in your account dashboard.
+                    Full payment or 50% reservation fee is accepted via G-Cash or Bank Deposit. Upload your proof of payment in your dashboard to confirm.
                   </AlertDescription>
                 </Alert>
               </div>
@@ -218,7 +221,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
 
                     <div className="space-y-2">
                       <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1 ml-1 mb-1">
-                        How many
+                        Number of guests
                       </label>
                       <Select value={guests} onValueChange={setGuests}>
                         <SelectTrigger className="w-full h-12 font-semibold rounded-2xl bg-background/50 border-2 border-primary focus:ring-primary focus:border-primary px-4">

@@ -9,7 +9,8 @@ interface RoomCardProps {
   room: {
     id: string;
     name: string;
-    price: number;
+    pricePerPerson?: number;
+    price?: number;
     capacity: number;
     imageUrl: string;
     description: string;
@@ -17,6 +18,8 @@ interface RoomCardProps {
 }
 
 export function RoomCard({ room }: RoomCardProps) {
+  const rate = room.pricePerPerson ?? room.price ?? 0;
+  
   return (
     <Card className="overflow-hidden group hover:shadow-lg transition-all duration-300 border-none bg-card/50 backdrop-blur">
       <div className="relative h-56 w-full overflow-hidden">
@@ -28,7 +31,7 @@ export function RoomCard({ room }: RoomCardProps) {
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
         />
         <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-semibold">
-          ₱{room.price} / night
+          ₱{rate.toLocaleString()} / person
         </div>
       </div>
       <CardHeader className="pt-6 pb-2">
@@ -41,7 +44,7 @@ export function RoomCard({ room }: RoomCardProps) {
         <div className="flex items-center gap-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <Users className="h-4 w-4 text-primary" />
-            <span>Up to {room.capacity} guests</span>
+            <span>Max {room.capacity} guests</span>
           </div>
         </div>
       </CardContent>
