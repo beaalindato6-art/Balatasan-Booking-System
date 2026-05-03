@@ -214,14 +214,14 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
 
                     <div className="space-y-2">
                       <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1 ml-1 mb-1">
-                        <Users className="h-3 w-3" /> Guests
+                        How many
                       </label>
                       <Select value={guests} onValueChange={setGuests}>
-                        <SelectTrigger className="w-full h-12 font-semibold rounded-2xl bg-background/50 border-2 border-primary/50 focus:ring-primary focus:border-primary px-4">
+                        <SelectTrigger className="w-full h-12 font-semibold rounded-2xl bg-background/50 border-2 border-primary focus:ring-primary focus:border-primary px-4">
                           <SelectValue placeholder="How many?" />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-primary/10 shadow-xl">
-                          {Array.from({ length: room.capacity || 4 }, (_, i) => i + 1).map((num) => (
+                          {Array.from({ length: 20 }, (_, i) => i + 1).map((num) => (
                             <SelectItem 
                               key={num} 
                               value={num.toString()} 

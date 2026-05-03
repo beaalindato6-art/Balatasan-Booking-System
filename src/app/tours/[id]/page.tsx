@@ -116,7 +116,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
               <div className="relative h-[400px] md:h-[500px] rounded-3xl overflow-hidden shadow-2xl">
                 <Image
                   src={tour.imageUrl || PlaceHolderImages.find(img => img.id === "island-hopping")?.imageUrl || ""}
-                  alt={tour.name || tour.title || "Tour image"}
+                  alt={(tour.name || tour.title) ?? "Tour image"}
                   fill
                   className="object-cover"
                 />
@@ -182,7 +182,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                   <div className="space-y-4">
                     <div className="space-y-2">
                       <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1 ml-1">
-                        <CalendarIcon className="h-3 w-3" /> Select Date
+                        Select Date
                       </label>
                       <Popover>
                         <PopoverTrigger asChild>
@@ -211,14 +211,14 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
 
                     <div className="space-y-2">
                       <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1 ml-1 mb-1">
-                        <Users className="h-3 w-3" /> Guests
+                        How many
                       </label>
                       <Select value={guests} onValueChange={setGuests}>
-                        <SelectTrigger className="w-full h-12 font-semibold rounded-2xl bg-background/50 border-2 border-primary/50 focus:ring-primary focus:border-primary px-4">
+                        <SelectTrigger className="w-full h-12 font-semibold rounded-2xl bg-background/50 border-2 border-primary focus:ring-primary focus:border-primary px-4">
                           <SelectValue placeholder="How many?" />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-primary/10 shadow-xl">
-                          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
+                          {Array.from({ length: 20 }, (_, i) => i + 1).map((num) => (
                             <SelectItem 
                               key={num} 
                               value={num.toString()} 
