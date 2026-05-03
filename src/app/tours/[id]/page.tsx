@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Navbar } from "@/components/navbar";
@@ -34,12 +35,11 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
   const tourRef = useMemoFirebase(() => firestore ? doc(firestore, "tours", id) : null, [firestore, id]);
   const { data: tour, isLoading: isTourLoading } = useDoc(tourRef);
 
-  const individualRate = 1000;
+  const individualRate = tour?.pricePerPerson || tour?.price || 1000;
   const guestCount = parseInt(guests);
-  const isGroupRate = guestCount >= 15 && guestCount <= 20;
 
-  // Calculate total price with special group logic: 1k per person or 15k flat
-  const totalPrice = isGroupRate ? 15000 : individualRate * guestCount;
+  // Calculate total price: Per person rate for tours
+  const totalPrice = individualRate * guestCount;
 
   const handleBookTour = () => {
     if (!user) {
@@ -177,7 +177,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
               <Card className="sticky top-24 border-none shadow-2xl bg-white/50 backdrop-blur">
                 <CardContent className="p-8 space-y-6">
                   <div className="flex justify-between items-baseline">
-                    <span className="text-3xl font-bold text-primary">₱{isGroupRate ? "15,000" : individualRate.toLocaleString()}</span>
+                    <span className="text-3xl font-bold text-primary">₱{(individualRate).toLocaleString()}</span>
                     <span className="text-muted-foreground font-medium">/ person</span>
                   </div>
 
@@ -247,11 +247,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                   <div className="space-y-3 pt-4">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">
-                        {isGroupRate ? (
-                          <>Group Package Rate (15-20 Guests)</>
-                        ) : (
-                          <>₱{individualRate.toLocaleString()} × {guestCount} {guestCount === 1 ? 'person' : 'people'}</>
-                        )}
+                        ₱{individualRate.toLocaleString()} × {guestCount} {guestCount === 1 ? 'person' : 'people'}
                       </span>
                       <span className="font-semibold">₱{totalPrice.toLocaleString()}</span>
                     </div>

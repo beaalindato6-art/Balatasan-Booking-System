@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Navbar } from "@/components/navbar";
@@ -34,20 +35,13 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
   const roomRef = useMemoFirebase(() => firestore ? doc(firestore, "rooms", id) : null, [firestore, id]);
   const { data: room, isLoading: isRoomLoading } = useDoc(roomRef);
 
-  const individualRate = 1000;
   const nights = checkIn && checkOut ? Math.max(0, differenceInDays(checkOut, checkIn)) : 0;
   const guestCount = parseInt(guests);
-  const isGroupRate = guestCount >= 15 && guestCount <= 20;
   
-  // Calculate total price with special group logic: 1k per person or 15k flat
+  // Calculate total price: Flat rate per room per night
   let totalPrice = 0;
   if (room) {
-    if (isGroupRate) {
-      // Special flat rate for 15-20 guests
-      totalPrice = 15000 * (nights || 1);
-    } else {
-      totalPrice = (individualRate * guestCount) * (nights || 1);
-    }
+    totalPrice = (room.price || 0) * (nights || 1);
   }
 
   const handleBookNow = () => {
@@ -190,8 +184,8 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
               <Card className="sticky top-24 border-none shadow-2xl bg-white/50 backdrop-blur">
                 <CardContent className="p-8 space-y-6">
                   <div className="flex justify-between items-baseline">
-                    <span className="text-3xl font-bold text-primary">₱{isGroupRate ? "15,000" : individualRate.toLocaleString()}</span>
-                    <span className="text-muted-foreground font-medium">/ person</span>
+                    <span className="text-3xl font-bold text-primary">₱{(room?.price || 0).toLocaleString()}</span>
+                    <span className="text-muted-foreground font-medium">/ night</span>
                   </div>
 
                   <Separator />
@@ -225,7 +219,7 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
 
                     <div className="space-y-2">
                       <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1 ml-1 mb-1">
-                        How many
+                        How many guests
                       </label>
                       <Select value={guests} onValueChange={setGuests}>
                         <SelectTrigger className="w-full h-12 font-semibold rounded-2xl bg-background/50 border-2 border-primary focus:ring-primary focus:border-primary px-4">
@@ -257,11 +251,7 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                   <div className="space-y-3 pt-4">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">
-                        {isGroupRate ? (
-                          <>Group Rate (15-20 Guests) × {nights} {nights === 1 ? 'night' : 'nights'}</>
-                        ) : (
-                          <>₱{individualRate.toLocaleString()} × {guestCount} {guestCount === 1 ? 'person' : 'people'} × {nights} {nights === 1 ? 'night' : 'nights'}</>
-                        )}
+                        Cottage Rate × {nights} {nights === 1 ? 'night' : 'nights'}
                       </span>
                       <span className="font-semibold">₱{totalPrice.toLocaleString()}</span>
                     </div>
