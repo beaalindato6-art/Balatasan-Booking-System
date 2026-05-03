@@ -35,12 +35,15 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
   const tourRef = useMemoFirebase(() => firestore ? doc(firestore, "tours", id) : null, [firestore, id]);
   const { data: tour, isLoading: isTourLoading } = useDoc(tourRef);
 
-  // CRITICAL FIX: Strictly use pricePerPerson for tours and default to 1000
+  // Use pricePerPerson for tours, fallback to 1000
   const individualRate = tour?.pricePerPerson ?? 1000;
   const guestCount = parseInt(guests);
 
   // Calculate total price based on per-person rate
   const totalPrice = individualRate * guestCount;
+
+  // Calculate max capacity for the dropdown
+  const maxCapacity = tour?.capacity ? parseInt(tour.capacity.toString()) : 20;
 
   const handleBookTour = () => {
     if (!user) {
@@ -149,7 +152,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                   </div>
                   <div className="flex flex-col items-center gap-1">
                     <Users className="h-6 w-6 text-primary" />
-                    <span className="text-xs font-medium">Group or Private</span>
+                    <span className="text-xs font-medium">Max {tour.capacity || "N/A"}</span>
                   </div>
                   <div className="flex flex-col items-center gap-1">
                     <Shield className="h-6 w-6 text-primary" />
@@ -223,7 +226,7 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                           <SelectValue placeholder="1" />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-primary/10 shadow-xl">
-                          {Array.from({ length: 20 }, (_, i) => i + 1).map((num) => (
+                          {Array.from({ length: maxCapacity }, (_, i) => i + 1).map((num) => (
                             <SelectItem 
                               key={num} 
                               value={num.toString()} 
@@ -234,6 +237,11 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
                           ))}
                         </SelectContent>
                       </Select>
+                      {maxCapacity > 0 && (
+                        <p className="text-[10px] text-muted-foreground px-1">
+                          Maximum {maxCapacity} guests allowed.
+                        </p>
+                      )}
                     </div>
                   </div>
 

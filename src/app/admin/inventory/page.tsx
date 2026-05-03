@@ -80,10 +80,22 @@ export default function AdminInventoryPage() {
       const toursCol = collection(firestore, "tours");
       const sampleTours = [
         {
+          title: "Flying Fish",
+          name: "Flying Fish",
+          category: "water-activities",
+          pricePerPerson: 500, 
+          capacity: "3",
+          duration: "15 Minutes",
+          imageUrl: "https://www.merryinflatables.com/products/water-crazy-ufo-towable-boat-inflatable-flying-disco-boat/014-6.png",
+          description: "A high-speed adrenaline rush on the water. Hold on tight as you catch some air on our inflatable flying fish towed by a speed boat.",
+          keyFeatures: ["High Speed", "Life Vests Included", "Maximum 3 People"]
+        },
+        {
           title: "Aslom Island Hopping",
           name: "Aslom Island Hopping",
           category: "island-hopping",
           pricePerPerson: 1000, 
+          capacity: "10",
           duration: "Full Day",
           imageUrl: "https://lakbay-v3.poggerss.com/places/111/gallery/20251210065541_76f0db3b.jpg",
           description: "Aslom Islet in Bulalacao got its name from the Cebuano word aslom meaning 'sour'. It's known for its stunning white sand and turquoise waters.",
@@ -94,6 +106,7 @@ export default function AdminInventoryPage() {
           name: "Water activity splash",
           category: "water-activities",
           pricePerPerson: 1000, 
+          capacity: "15",
           duration: "4 Hours",
           imageUrl: PlaceHolderImages.find(img => img.id === "water-activity")?.imageUrl || "",
           description: "A comprehensive water sports package including kayaking, stand-up paddleboarding, and a guided snorkeling session in the marine sanctuary.",
