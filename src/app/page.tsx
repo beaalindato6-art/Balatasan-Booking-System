@@ -144,7 +144,7 @@ export default function Home() {
             <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-4">
               <div className="space-y-2">
                 <span className="text-primary font-bold tracking-widest text-xs uppercase">Adventure</span>
-                <h2 className="font-headline text-3xl md:text-4xl font-bold text-slate-900">Island hopping & Water activity</h2>
+                <h2 className="font-headline text-3xl md:text-4xl font-bold text-primary">Island Hopping & Water Activities</h2>
               </div>
               <Link href="/tours">
                 <Button variant="link" className="text-primary font-bold gap-2 p-0">

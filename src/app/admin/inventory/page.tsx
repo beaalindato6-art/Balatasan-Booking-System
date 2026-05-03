@@ -86,7 +86,7 @@ export default function AdminInventoryPage() {
           name: "Aslom",
           category: "island-hopping",
           price: 1500,
-          pricePerPerson: 1500,
+          pricePerPerson: 1000, // Matching the 1k per person logic
           duration: "Full Day",
           imageUrl: "https://lakbay-v3.poggerss.com/places/111/gallery/20251210065541_76f0db3b.jpg",
           description: "Aslom Islet in Bulalacao got its name from the Cebuano word aslom meaning 'sour'. It's known for its stunning white sand and turquoise waters.",
@@ -97,7 +97,7 @@ export default function AdminInventoryPage() {
           name: "Water activity",
           category: "water-activities",
           price: 1800,
-          pricePerPerson: 1800,
+          pricePerPerson: 1000, // Matching the 1k per person logic
           duration: "4 Hours",
           imageUrl: PlaceHolderImages.find(img => img.id === "water-activity")?.imageUrl || "",
           description: "A comprehensive water sports package including kayaking, stand-up paddleboarding, and a guided snorkeling session in the marine sanctuary.",
@@ -219,8 +219,8 @@ export default function AdminInventoryPage() {
   const items = activeTab === "rooms" 
     ? rooms 
     : tours?.filter(item => {
-        if (activeTab === "island-hopping") return item.category === "island-hopping" || item.title?.toLowerCase().includes("island");
-        if (activeTab === "water-activities") return item.category === "water-activities" || item.title?.toLowerCase().includes("water");
+        if (activeTab === "island-hopping") return item.category === "island-hopping";
+        if (activeTab === "water-activities") return item.category === "water-activities";
         return true;
       });
 
