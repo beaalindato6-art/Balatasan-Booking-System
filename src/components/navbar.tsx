@@ -3,18 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Waves, ShoppingBag, LayoutDashboard, LogOut, Database, ChevronDown, ShieldCheck } from "lucide-react";
+import { Menu, X, Waves, ShoppingBag, LayoutDashboard, LogOut, Database, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useUser, useAuth, useDoc, useMemoFirebase, useFirestore } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -94,29 +88,20 @@ export function Navbar() {
                 </Link>
 
                 {hasAdminAccess && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
+                  <>
+                    <Link href="/admin/dashboard">
                       <Button variant="outline" size="sm" className="gap-2 border-primary/20 text-primary rounded-full px-4 font-bold bg-white shadow-sm hover:bg-primary/5">
-                        <ShieldCheck className="h-4 w-4" />
-                        Admin
-                        <ChevronDown className="h-3 w-3 opacity-50" />
+                        <LayoutDashboard className="h-4 w-4" />
+                        Dashboard
                       </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-56 p-2 rounded-2xl shadow-2xl border-slate-100">
-                      <DropdownMenuItem asChild className="rounded-xl cursor-pointer py-2.5">
-                        <Link href="/admin/dashboard" className="flex items-center gap-3">
-                          <LayoutDashboard className="h-4 w-4 text-primary" />
-                          <span className="font-semibold text-slate-700">Dashboard</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild className="rounded-xl cursor-pointer py-2.5">
-                        <Link href="/admin/inventory" className="flex items-center gap-3">
-                          <Database className="h-4 w-4 text-primary" />
-                          <span className="font-semibold text-slate-700">Inventory</span>
-                        </Link>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                    </Link>
+                    <Link href="/admin/inventory">
+                      <Button variant="outline" size="sm" className="gap-2 border-primary/20 text-primary rounded-full px-4 font-bold bg-white shadow-sm hover:bg-primary/5">
+                        <Database className="h-4 w-4" />
+                        Inventory
+                      </Button>
+                    </Link>
+                  </>
                 )}
 
                 <Button 
