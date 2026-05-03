@@ -142,7 +142,7 @@ export default function MyBookingsPage() {
                             Action Required: Payment
                           </div>
                           <p className="text-xs text-amber-700 leading-relaxed font-medium">
-                            Send your payment to <strong>G-Cash: 0912-345-6789 (Balatasan Resort)</strong>. After paying, please message us on Facebook or call +63 912 345 6789 with your Reference ID to confirm.
+                            Send your payment to <strong>G-Cash: 0912-345-6789 (Balatasan Resort)</strong>. After paying, please upload your receipt below to confirm.
                           </p>
                           
                           <div className="pt-2 flex flex-col sm:flex-row gap-4">
@@ -159,14 +159,14 @@ export default function MyBookingsPage() {
                                 className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-amber-200 rounded-xl text-xs font-bold text-amber-800 cursor-pointer hover:bg-amber-100 transition-colors shadow-sm"
                               >
                                 <ImageIcon className="h-4 w-4" />
-                                {booking.paymentImageUrl ? "Update Proof of Payment" : "Upload Proof of Payment"}
+                                {booking.paymentImageUrl ? "Update Proof" : "Upload Proof of Payment"}
                               </label>
                             </div>
                             
                             {booking.paymentImageUrl && (
                               <div className="flex items-center gap-2 text-xs font-bold text-green-700">
                                 <CheckCircle className="h-4 w-4" />
-                                Proof of payment uploaded
+                                Uploaded
                               </div>
                             )}
                           </div>
@@ -176,7 +176,7 @@ export default function MyBookingsPage() {
                       {booking.paymentImageUrl && (
                         <div className="space-y-2">
                           <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Your Proof of Payment</p>
-                          <div className="relative w-full max-w-[200px] aspect-[3/4] rounded-xl overflow-hidden border shadow-sm">
+                          <div className="relative w-full max-w-[150px] aspect-square rounded-xl overflow-hidden border shadow-sm">
                             <Image 
                               src={booking.paymentImageUrl} 
                               alt="Proof of payment" 
@@ -189,9 +189,12 @@ export default function MyBookingsPage() {
                     </div>
                     
                     <div className="md:w-32 flex items-center justify-center border-t md:border-t-0 md:border-l border-secondary/20 bg-white group cursor-pointer hover:bg-secondary/5 transition-colors">
-                      <div className="flex flex-col items-center gap-2 py-8 px-4 text-center">
-                        <span className="text-sm font-bold text-foreground">View Details</span>
-                        <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                      <div className="flex flex-col items-center gap-3 py-8 px-4 text-center">
+                        <div className="flex flex-col items-center">
+                          <span className="text-sm font-bold text-foreground leading-tight">View</span>
+                          <span className="text-sm font-bold text-foreground leading-tight">Details</span>
+                        </div>
+                        <ChevronRight className="h-6 w-6 text-primary transition-transform group-hover:translate-x-1" />
                       </div>
                     </div>
                   </CardContent>
