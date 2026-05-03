@@ -34,8 +34,9 @@ export default function TourDetailsPage({ params }: { params: Promise<{ id: stri
   const tourRef = useMemoFirebase(() => firestore ? doc(firestore, "tours", id) : null, [firestore, id]);
   const { data: tour, isLoading: isTourLoading } = useDoc(tourRef);
 
-  // Prioritize pricePerPerson for tours
-  const individualRate = tour?.pricePerPerson || tour?.price || 1000;
+  // Strictly use pricePerPerson for tours. 
+  // If pricePerPerson is missing, check price, otherwise default to 1000.
+  const individualRate = tour?.pricePerPerson ?? tour?.price ?? 1000;
   const guestCount = parseInt(guests);
 
   // Calculate total price: Per person rate for tours
