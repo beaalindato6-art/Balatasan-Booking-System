@@ -8,21 +8,31 @@ import { Button } from "@/components/ui/button";
 import { Search, Map, Calendar, Compass, Loader2 } from "lucide-react";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo } from "react";
 import Link from "next/link";
 
 export default function ToursPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const activeCategory = searchParams.get("category");
 
   const toursQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return collection(firestore, "tours");
   }, [firestore]);
 
-  const { data: tours, isLoading: isToursLoading } = useCollection(toursQuery);
+  const { data: allTours, isLoading: isToursLoading } = useCollection(toursQuery);
+
+  const islandHopping = useMemo(() => 
+    allTours?.filter(t => t.category === "island-hopping") || [], 
+  [allTours]);
+
+  const waterActivities = useMemo(() => 
+    allTours?.filter(t => t.category === "water-activities") || [], 
+  [allTours]);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -42,13 +52,20 @@ export default function ToursPage() {
     );
   }
 
+  const showIslandHopping = !activeCategory || activeCategory === "island-hopping";
+  const showWaterActivities = !activeCategory || activeCategory === "water-activities";
+
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar />
       <main className="flex-grow">
         <section className="bg-primary/5 py-16">
           <div className="container mx-auto px-4 text-center space-y-4">
-            <h1 className="font-headline text-4xl md:text-5xl font-bold text-primary">Island Hopping & Water Activities</h1>
+            <h1 className="font-headline text-4xl md:text-5xl font-bold text-primary">
+              {activeCategory === "island-hopping" ? "Island Hopping" : 
+               activeCategory === "water-activities" ? "Water Activities" : 
+               "Island Hopping & Water Activities"}
+            </h1>
             <p className="text-muted-foreground max-w-2xl mx-auto">
               Explore the untouched beauty of Mindoro with our expert-led tours. From crystal lagoons to turquoise water adventures.
             </p>
@@ -62,39 +79,63 @@ export default function ToursPage() {
               <Input placeholder="Search experiences..." className="pl-10" />
             </div>
             <div className="flex gap-4 items-center">
-              <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-                <Map className="h-4 w-4" />
-                <span>{tours?.length || 0} Tours Available</span>
-              </div>
-              <Button size="sm" variant="outline" className="gap-2">
-                <Calendar className="h-4 w-4" />
-                Availability
-              </Button>
+              <Link href="/tours">
+                <Button variant={!activeCategory ? "default" : "ghost"} size="sm">All</Button>
+              </Link>
+              <Link href="/tours?category=island-hopping">
+                <Button variant={activeCategory === "island-hopping" ? "default" : "ghost"} size="sm">Island Hopping</Button>
+              </Link>
+              <Link href="/tours?category=water-activities">
+                <Button variant={activeCategory === "water-activities" ? "default" : "ghost"} size="sm">Water Activities</Button>
+              </Link>
             </div>
           </div>
         </section>
 
         <section className="py-12">
-          <div className="container mx-auto px-4">
+          <div className="container mx-auto px-4 space-y-16">
             {isToursLoading ? (
               <div className="flex justify-center py-20">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
-            ) : !tours || tours.length === 0 ? (
-              <div className="text-center py-20 space-y-4">
-                <Compass className="h-12 w-12 text-muted-foreground mx-auto" />
-                <h3 className="text-xl font-bold">No tours found</h3>
-                <p className="text-muted-foreground">Check back soon for new adventure packages.</p>
-                <Link href="/admin/inventory">
-                  <Button variant="outline">Manage Inventory (Admin)</Button>
-                </Link>
-              </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                {tours.map(tour => (
-                  <TourCard key={tour.id} tour={tour} />
-                ))}
-              </div>
+              <>
+                {showIslandHopping && (
+                  <div className="space-y-8">
+                    <div className="flex items-center gap-4">
+                      <h2 className="text-2xl font-bold font-headline text-primary">Island Hopping</h2>
+                      <div className="h-px flex-grow bg-primary/10" />
+                    </div>
+                    {islandHopping.length === 0 ? (
+                      <p className="text-muted-foreground text-center py-10">No island hopping tours found.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                        {islandHopping.map(tour => (
+                          <TourCard key={tour.id} tour={tour} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {showWaterActivities && (
+                  <div className="space-y-8">
+                    <div className="flex items-center gap-4">
+                      <h2 className="text-2xl font-bold font-headline text-primary">Water Activities</h2>
+                      <div className="h-px flex-grow bg-primary/10" />
+                    </div>
+                    {waterActivities.length === 0 ? (
+                      <p className="text-muted-foreground text-center py-10">No water activities found.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                        {waterActivities.map(tour => (
+                          <TourCard key={tour.id} tour={tour} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </section>

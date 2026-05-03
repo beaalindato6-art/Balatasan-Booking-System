@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Navbar } from "@/components/navbar";
@@ -11,7 +10,7 @@ import Link from "next/link";
 import { ArrowRight, MapPin, Compass, ShieldCheck, Loader2, Waves, Anchor } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, limit, query } from "firebase/firestore";
+import { collection, limit, query, where } from "firebase/firestore";
 
 export default function Home() {
   const firestore = useFirestore();
@@ -22,13 +21,19 @@ export default function Home() {
     return query(collection(firestore, "rooms"), limit(2));
   }, [firestore]);
 
-  const featuredToursQuery = useMemoFirebase(() => {
+  const islandHoppingQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, "tours"), limit(2));
+    return query(collection(firestore, "tours"), where("category", "==", "island-hopping"), limit(3));
+  }, [firestore]);
+
+  const waterActivitiesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, "tours"), where("category", "==", "water-activities"), limit(3));
   }, [firestore]);
 
   const { data: featuredRooms, isLoading: roomsLoading } = useCollection(featuredRoomsQuery);
-  const { data: featuredTours, isLoading: toursLoading } = useCollection(featuredToursQuery);
+  const { data: islandHopping, isLoading: islandLoading } = useCollection(islandHoppingQuery);
+  const { data: waterActivities, isLoading: waterLoading } = useCollection(waterActivitiesQuery);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -109,7 +114,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Accommodations - Floating Cottages */}
+        {/* Accommodations */}
         <section className="py-20 bg-slate-50">
           <div className="container mx-auto px-4">
             <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-4">
@@ -138,38 +143,59 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Island Hopping & Water Activities */}
+        {/* Island Hopping Section */}
         <section className="py-20 bg-white">
           <div className="container mx-auto px-4">
             <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-4">
               <div className="space-y-2">
                 <span className="text-primary font-bold tracking-widest text-xs uppercase">Adventure</span>
-                <h2 className="font-headline text-3xl md:text-4xl font-bold text-primary">Island Hopping & Water Activities</h2>
+                <h2 className="font-headline text-3xl md:text-4xl font-bold text-primary">Island Hopping</h2>
               </div>
-              <Link href="/tours">
+              <Link href="/tours?category=island-hopping">
                 <Button variant="link" className="text-primary font-bold gap-2 p-0">
                   Explore More <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
             </div>
             
-            {toursLoading ? (
+            {islandLoading ? (
               <div className="flex justify-center py-10">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                {featuredTours?.map(tour => (
+                {islandHopping?.map(tour => (
                   <TourCard key={tour.id} tour={tour} />
                 ))}
-                <div className="bg-primary rounded-3xl p-8 flex flex-col justify-center items-start text-primary-foreground space-y-4 shadow-xl">
-                  <div className="p-3 bg-white/20 rounded-xl">
-                    <Anchor className="h-6 w-6 text-white" />
-                  </div>
-                  <h3 className="font-headline text-2xl font-bold leading-tight">All-Inclusive Day Pass</h3>
-                  <p className="text-primary-foreground/90 text-sm">Enjoy a full day of water activities and island exploration with lunch included.</p>
-                  <Button variant="secondary" className="font-bold rounded-full w-full">Inquire Now</Button>
-                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Water Activities Section */}
+        <section className="py-20 bg-primary/5">
+          <div className="container mx-auto px-4">
+            <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-4">
+              <div className="space-y-2">
+                <span className="text-primary font-bold tracking-widest text-xs uppercase">Experience</span>
+                <h2 className="font-headline text-3xl md:text-4xl font-bold text-primary">Water Activities</h2>
+              </div>
+              <Link href="/tours?category=water-activities">
+                <Button variant="link" className="text-primary font-bold gap-2 p-0">
+                  View All <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            </div>
+            
+            {waterLoading ? (
+              <div className="flex justify-center py-10">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                {waterActivities?.map(tour => (
+                  <TourCard key={tour.id} tour={tour} />
+                ))}
               </div>
             )}
           </div>

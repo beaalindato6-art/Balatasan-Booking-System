@@ -13,8 +13,8 @@ import { signOut } from "firebase/auth";
 const navLinks = [
   { name: "Home", href: "/" },
   { name: "Cottages", href: "/accommodations" },
-  { name: "Island Hopping", href: "/tours" },
-  { name: "Water Activities", href: "/tours" },
+  { name: "Island Hopping", href: "/tours?category=island-hopping" },
+  { name: "Water Activities", href: "/tours?category=water-activities" },
 ];
 
 export function Navbar() {
