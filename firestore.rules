@@ -1,6 +1,3 @@
-/**
- * BALATASAN BEACH RESORT SECURITY RULES
- */
 
 rules_version = '2';
 service cloud.firestore {
@@ -12,6 +9,8 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Direct check for admin privileges. 
+    // We prioritize the email check for the master admin to avoid dependency on document existence.
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.email == 'admin@gmail.com' || 
@@ -33,6 +32,7 @@ service cloud.firestore {
     }
 
     // Global access to bookings for admins (Support for Collection Group Queries)
+    // Note: The recursive wildcard {path=**} is required for collection group queries.
     match /{path=**}/bookings/{bookingId} {
       allow read, write: if isAdmin();
     }
@@ -46,10 +46,11 @@ service cloud.firestore {
 
     // Admin role management
     match /roles_admin/{adminId} {
-      // Allow user to check their own admin status or master admin to check any
+      // Users can check their own record; admin@gmail.com can check any.
       allow get: if isSignedIn() && (request.auth.uid == adminId || request.auth.token.email == 'admin@gmail.com');
-      // Only master admin or existing admins can list/manage roles
+      // Listing is restricted to admins.
       allow list: if isAdmin();
+      // Only the master admin can create/delete admin roles.
       allow create: if isSignedIn() && request.auth.token.email == 'admin@gmail.com' && request.auth.uid == adminId;
       allow update, delete: if isSignedIn() && request.auth.token.email == 'admin@gmail.com';
     }

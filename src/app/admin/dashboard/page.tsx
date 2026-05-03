@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Navbar } from "@/components/navbar";
@@ -50,11 +51,12 @@ export default function AdminDashboard() {
   const { data: adminRole, isLoading: isAdminRoleLoading } = useDoc(adminDocRef);
   
   const isMasterAdminEmail = user?.email?.toLowerCase() === "admin@gmail.com";
-  const hasAdminPrivileges = isMasterAdminEmail || !!adminRole;
-
-  // IMPORTANT: We only run the query once we are SURE about the user's status.
-  // This prevents "Permission Denied" errors during the initial load/auth handshake.
-  const canLoadData = !isUserLoading && !isAdminRoleLoading && hasAdminPrivileges;
+  const hasAdminRecord = !!adminRole;
+  
+  // CRITICAL: We only load data if the user has an explicit record in 'roles_admin'.
+  // Even for the master admin, we require them to "Initialize" first to ensure 
+  // the security rules have a concrete document to check against, avoiding race conditions.
+  const canLoadData = !isUserLoading && !isAdminRoleLoading && hasAdminRecord;
 
   const bookingsQuery = useMemoFirebase(() => {
     if (!firestore || !user || !canLoadData) return null;
@@ -102,7 +104,8 @@ export default function AdminDashboard() {
     );
   }
 
-  if (!hasAdminPrivileges) {
+  // If not master admin and no record exists, deny access
+  if (!isMasterAdminEmail && !hasAdminRecord) {
     return (
       <div className="flex min-h-screen flex-col bg-secondary/10">
         <Navbar />
@@ -119,6 +122,39 @@ export default function AdminDashboard() {
             </CardHeader>
             <CardContent>
               <Button onClick={() => window.location.href = '/'}>Return Home</Button>
+            </CardContent>
+          </Card>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  // If master admin but no record yet, show initialization screen instead of crashing
+  if (isMasterAdminEmail && !hasAdminRecord) {
+    return (
+      <div className="flex min-h-screen flex-col bg-secondary/10">
+        <Navbar />
+        <main className="flex-grow flex items-center justify-center p-4">
+          <Card className="max-w-md text-center border-none shadow-xl">
+            <CardHeader>
+              <div className="mx-auto bg-primary/10 p-4 rounded-full w-fit mb-4">
+                <ShieldAlert className="h-12 w-12 text-primary" />
+              </div>
+              <CardTitle>Admin Setup Required</CardTitle>
+              <CardDescription>
+                Welcome, {user?.email}. To access global data, you must first initialize your admin record in the database.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button 
+                onClick={handleInitializeAdmin} 
+                disabled={isInitializing}
+                className="w-full"
+              >
+                {isInitializing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                Initialize Admin Record
+              </Button>
             </CardContent>
           </Card>
         </main>
@@ -148,19 +184,6 @@ export default function AdminDashboard() {
           <div>
             <h1 className="text-3xl font-headline font-bold text-primary">Admin Dashboard</h1>
             <p className="text-muted-foreground">Monitor resort bookings and performance in real-time.</p>
-          </div>
-          <div className="flex gap-2">
-            {!adminRole && isMasterAdminEmail && (
-              <Button 
-                variant="outline" 
-                className="gap-2 border-primary/20 text-primary hover:bg-primary/5"
-                onClick={handleInitializeAdmin}
-                disabled={isInitializing}
-              >
-                <ShieldAlert className="h-4 w-4" />
-                Initialize Admin Record
-              </Button>
-            )}
           </div>
         </div>
 
