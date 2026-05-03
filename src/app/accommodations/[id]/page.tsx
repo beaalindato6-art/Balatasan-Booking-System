@@ -37,8 +37,8 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
   const roomRef = useMemoFirebase(() => firestore ? doc(firestore, "rooms", id) : null, [firestore, id]);
   const { data: room, isLoading: isRoomLoading } = useDoc(roomRef);
 
-  const nights = checkIn && checkOut ? differenceInDays(checkOut, checkIn) : 0;
-  const totalPrice = room ? room.price * (nights > 0 ? nights : 0) : 0;
+  const nights = checkIn && checkOut ? Math.max(0, differenceInDays(checkOut, checkIn)) : 0;
+  const totalPrice = room ? room.price * nights : 0;
 
   const handleBookNow = () => {
     if (!user) {
@@ -218,12 +218,16 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                         <Users className="h-3 w-3" /> Guests
                       </label>
                       <Select value={guests} onValueChange={setGuests}>
-                        <SelectTrigger className="w-full h-12 font-semibold rounded-xl bg-background/50 border-primary/20">
+                        <SelectTrigger className="w-full h-12 font-semibold rounded-xl bg-background/50 border-primary/20 focus:ring-primary">
                           <SelectValue placeholder="How many guests?" />
                         </SelectTrigger>
-                        <SelectContent className="rounded-xl border-primary/10">
+                        <SelectContent className="rounded-xl border-primary/10 shadow-xl">
                           {Array.from({ length: room.capacity || 4 }, (_, i) => i + 1).map((num) => (
-                            <SelectItem key={num} value={num.toString()} className="focus:bg-primary focus:text-white rounded-md m-1">
+                            <SelectItem 
+                              key={num} 
+                              value={num.toString()} 
+                              className="focus:bg-primary focus:text-white rounded-md m-1 py-2 cursor-pointer transition-colors"
+                            >
                               {num} {num === 1 ? 'Adult' : 'Adults'}
                             </SelectItem>
                           ))}
@@ -233,7 +237,7 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                   </div>
 
                   <Button 
-                    className="w-full h-14 text-lg font-bold shadow-lg shadow-primary/20 rounded-xl"
+                    className="w-full h-14 text-lg font-bold shadow-lg shadow-primary/20 rounded-xl transition-all hover:scale-[1.02] active:scale-[0.98]"
                     disabled={isBooking || nights <= 0}
                     onClick={handleBookNow}
                   >
@@ -242,13 +246,13 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
 
                   <div className="space-y-3 pt-4">
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">₱{room.price} × {nights > 0 ? nights : 0} nights</span>
-                      <span className="font-semibold">₱{totalPrice}</span>
+                      <span className="text-muted-foreground">₱{room.price} × {nights} {nights === 1 ? 'night' : 'nights'}</span>
+                      <span className="font-semibold">₱{totalPrice.toLocaleString()}</span>
                     </div>
                     <Separator />
                     <div className="flex justify-between text-lg font-bold">
                       <span>Total</span>
-                      <span className="text-primary">₱{totalPrice}</span>
+                      <span className="text-primary">₱{totalPrice.toLocaleString()}</span>
                     </div>
                   </div>
 
