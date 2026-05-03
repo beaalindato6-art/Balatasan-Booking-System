@@ -3,44 +3,26 @@
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { RoomCard } from "@/components/room-card";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, SlidersHorizontal, Loader2 } from "lucide-react";
-import { useUser } from "@/firebase";
+import { Search, SlidersHorizontal, Loader2, Hotel } from "lucide-react";
+import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { collection } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-
-const rooms = [
-  {
-    id: "room-1",
-    name: "Standard Shore Cottage",
-    price: 2500,
-    capacity: 2,
-    imageUrl: PlaceHolderImages.find(img => img.id === "beachfront-villa")?.imageUrl || "",
-    description: "A cozy beachfront cottage perfect for couples, featuring native design and modern comfort."
-  },
-  {
-    id: "room-2",
-    name: "Luxury Glamping Tent",
-    price: 3500,
-    capacity: 3,
-    imageUrl: PlaceHolderImages.find(img => img.id === "cottage-glamping")?.imageUrl || "",
-    description: "Experience nature without sacrificing luxury in our spacious glamping tents right by the ocean."
-  },
-  {
-    id: "room-3",
-    name: "Family Eco-Villa",
-    price: 5500,
-    capacity: 6,
-    imageUrl: PlaceHolderImages.find(img => img.id === "beachfront-villa")?.imageUrl || "",
-    description: "Our largest accommodation, designed for families or groups of friends wanting a shared coastal experience."
-  }
-];
+import Link from "next/link";
 
 export default function AccommodationsPage() {
   const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
   const router = useRouter();
+
+  const roomsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, "rooms");
+  }, [firestore]);
+
+  const { data: rooms, isLoading: isRoomsLoading } = useCollection(roomsQuery);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -91,11 +73,26 @@ export default function AccommodationsPage() {
 
         <section className="py-12">
           <div className="container mx-auto px-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-              {rooms.map(room => (
-                <RoomCard key={room.id} room={room} />
-              ))}
-            </div>
+            {isRoomsLoading ? (
+              <div className="flex justify-center py-20">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : !rooms || rooms.length === 0 ? (
+              <div className="text-center py-20 space-y-4">
+                <Hotel className="h-12 w-12 text-muted-foreground mx-auto" />
+                <h3 className="text-xl font-bold">No rooms found</h3>
+                <p className="text-muted-foreground">We are currently updating our catalog. Please check back later.</p>
+                <Link href="/admin/inventory">
+                  <Button variant="outline">Manage Inventory (Admin)</Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                {rooms.map(room => (
+                  <RoomCard key={room.id} room={room} />
+                ))}
+              </div>
+            )}
           </div>
         </section>
       </main>

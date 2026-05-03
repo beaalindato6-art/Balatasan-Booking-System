@@ -1,3 +1,5 @@
+"use client";
+
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
@@ -5,42 +7,27 @@ import { RoomCard } from "@/components/room-card";
 import { TourCard } from "@/components/tour-card";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, MapPin, Compass, ShieldCheck } from "lucide-react";
+import { ArrowRight, MapPin, Compass, ShieldCheck, Loader2 } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
-
-// Sample data - in a real app these would come from Firestore
-const featuredRooms = [
-  {
-    id: "room-1",
-    name: "Standard Shore Cottage",
-    price: 2500,
-    capacity: 2,
-    imageUrl: PlaceHolderImages.find(img => img.id === "beachfront-villa")?.imageUrl || "",
-    description: "A cozy beachfront cottage perfect for couples, featuring native design and modern comfort."
-  },
-  {
-    id: "room-2",
-    name: "Luxury Glamping Tent",
-    price: 3500,
-    capacity: 3,
-    imageUrl: PlaceHolderImages.find(img => img.id === "cottage-glamping")?.imageUrl || "",
-    description: "Experience nature without sacrificing luxury in our spacious glamping tents right by the ocean."
-  }
-];
-
-const featuredTours = [
-  {
-    id: "tour-1",
-    title: "Bulalacao Island Hopping",
-    pricePerPerson: 1500,
-    duration: "6 Hours",
-    imageUrl: PlaceHolderImages.find(img => img.id === "island-hopping")?.imageUrl || "",
-    description: "Visit the stunning hidden gems of Bulalacao islands including Target and Tambaron Islands."
-  }
-];
+import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { collection, limit, query } from "firebase/firestore";
 
 export default function Home() {
+  const firestore = useFirestore();
   const heroImage = PlaceHolderImages.find(img => img.id === "hero-beach")?.imageUrl || "";
+
+  const featuredRoomsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, "rooms"), limit(2));
+  }, [firestore]);
+
+  const featuredToursQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, "tours"), limit(2));
+  }, [firestore]);
+
+  const { data: featuredRooms, isLoading: roomsLoading } = useCollection(featuredRoomsQuery);
+  const { data: featuredTours, isLoading: toursLoading } = useCollection(featuredToursQuery);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -127,11 +114,17 @@ export default function Home() {
               </Link>
             </div>
             
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-8">
-              {featuredRooms.map(room => (
-                <RoomCard key={room.id} room={room} />
-              ))}
-            </div>
+            {roomsLoading ? (
+              <div className="flex justify-center py-10">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-8">
+                {featuredRooms?.map(room => (
+                  <RoomCard key={room.id} room={room} />
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
@@ -150,17 +143,23 @@ export default function Home() {
               </Link>
             </div>
             
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-              {featuredTours.map(tour => (
-                <TourCard key={tour.id} tour={tour} />
-              ))}
-              {/* Promotional block */}
-              <div className="bg-primary rounded-xl p-8 flex flex-col justify-center items-start text-primary-foreground space-y-6">
-                <h3 className="font-headline text-2xl font-bold">Book a Combo Package!</h3>
-                <p className="text-primary-foreground/80">Save up to 15% when you book a room and an island tour together.</p>
-                <Button variant="secondary" className="font-bold">Contact Sales</Button>
+            {toursLoading ? (
+              <div className="flex justify-center py-10">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
-            </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                {featuredTours?.map(tour => (
+                  <TourCard key={tour.id} tour={tour} />
+                ))}
+                {/* Promotional block */}
+                <div className="bg-primary rounded-xl p-8 flex flex-col justify-center items-start text-primary-foreground space-y-6">
+                  <h3 className="font-headline text-2xl font-bold">Book a Combo Package!</h3>
+                  <p className="text-primary-foreground/80">Save up to 15% when you book a room and an island tour together.</p>
+                  <Button variant="secondary" className="font-bold">Contact Sales</Button>
+                </div>
+              </div>
+            )}
           </div>
         </section>
       </main>

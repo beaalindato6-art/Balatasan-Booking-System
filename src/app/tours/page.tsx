@@ -3,44 +3,26 @@
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { TourCard } from "@/components/tour-card";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, Map, Calendar, Compass, Loader2 } from "lucide-react";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { collection } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-
-const tours = [
-  {
-    id: "tour-1",
-    title: "Bulalacao Island Hopping",
-    pricePerPerson: 1500,
-    duration: "6 Hours",
-    imageUrl: PlaceHolderImages.find(img => img.id === "island-hopping")?.imageUrl || "",
-    description: "Visit the stunning hidden gems of Bulalacao islands including Target and Tambaron Islands."
-  },
-  {
-    id: "tour-2",
-    title: "Mountain & Waterfall Trek",
-    pricePerPerson: 800,
-    duration: "4 Hours",
-    imageUrl: PlaceHolderImages.find(img => img.id === "waterfall-trek")?.imageUrl || "",
-    description: "Hike through lush jungle trails to reach the refreshing natural pools of the Balatasan waterfalls."
-  },
-  {
-    id: "tour-3",
-    title: "Mangrove Kayak Adventure",
-    pricePerPerson: 600,
-    duration: "3 Hours",
-    imageUrl: PlaceHolderImages.find(img => img.id === "hero-beach")?.imageUrl || "",
-    description: "Paddle through tranquil mangrove forests and learn about the local ecosystem and conservation efforts."
-  }
-];
+import Link from "next/link";
 
 export default function ToursPage() {
   const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
   const router = useRouter();
+
+  const toursQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, "tours");
+  }, [firestore]);
+
+  const { data: tours, isLoading: isToursLoading } = useCollection(toursQuery);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -82,7 +64,7 @@ export default function ToursPage() {
             <div className="flex gap-4 items-center">
               <div className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
                 <Map className="h-4 w-4" />
-                <span>{tours.length} Tours Available</span>
+                <span>{tours?.length || 0} Tours Available</span>
               </div>
               <Button size="sm" variant="outline" className="gap-2">
                 <Calendar className="h-4 w-4" />
@@ -94,11 +76,26 @@ export default function ToursPage() {
 
         <section className="py-12">
           <div className="container mx-auto px-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-              {tours.map(tour => (
-                <TourCard key={tour.id} tour={tour} />
-              ))}
-            </div>
+            {isToursLoading ? (
+              <div className="flex justify-center py-20">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : !tours || tours.length === 0 ? (
+              <div className="text-center py-20 space-y-4">
+                <Compass className="h-12 w-12 text-muted-foreground mx-auto" />
+                <h3 className="text-xl font-bold">No tours found</h3>
+                <p className="text-muted-foreground">Check back soon for new adventure packages.</p>
+                <Link href="/admin/inventory">
+                  <Button variant="outline">Manage Inventory (Admin)</Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                {tours.map(tour => (
+                  <TourCard key={tour.id} tour={tour} />
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
