@@ -49,17 +49,19 @@ export default function AdminDashboard() {
   
   const { data: adminRole, isLoading: isAdminRoleLoading } = useDoc(adminDocRef);
   
-  const isDesignatedAdmin = user?.email?.toLowerCase() === "admin@gmail.com";
-  const hasAdminPrivileges = isDesignatedAdmin || !!adminRole;
+  const isMasterAdminEmail = user?.email?.toLowerCase() === "admin@gmail.com";
+  const hasAdminPrivileges = isMasterAdminEmail || !!adminRole;
 
   // We only run the query if the user is authenticated and has admin privileges
-  // If they are the designated admin, we don't need to wait for the adminRole doc
+  // If they are the master admin, they have immediate access
+  // Otherwise, we wait for the adminRole document to confirm access
+  const canLoadData = isMasterAdminEmail || (adminRole && !isAdminRoleLoading);
+
   const bookingsQuery = useMemoFirebase(() => {
-    if (!firestore || !user || !hasAdminPrivileges) return null;
+    if (!firestore || !user || !hasAdminPrivileges || !canLoadData) return null;
     
-    // Using a simpler query first to avoid potential index issues during first run
     return query(collectionGroup(firestore, "bookings"), orderBy("startDate", "desc"));
-  }, [firestore, user, hasAdminPrivileges]);
+  }, [firestore, user, hasAdminPrivileges, canLoadData]);
 
   const { data: bookings, isLoading: isBookingsLoading } = useCollection(bookingsQuery);
 
@@ -90,7 +92,7 @@ export default function AdminDashboard() {
   };
 
   // Show global loader while determining identity
-  if (isUserLoading || (user && isAdminRoleLoading && !isDesignatedAdmin)) {
+  if (isUserLoading || (user && isAdminRoleLoading && !isMasterAdminEmail)) {
     return (
       <div className="flex min-h-screen flex-col">
         <Navbar />
@@ -150,7 +152,7 @@ export default function AdminDashboard() {
             <p className="text-muted-foreground">Monitor resort bookings and performance in real-time.</p>
           </div>
           <div className="flex gap-2">
-            {!adminRole && isDesignatedAdmin && (
+            {!adminRole && isMasterAdminEmail && (
               <Button 
                 variant="outline" 
                 className="gap-2 border-primary/20 text-primary hover:bg-primary/5"
@@ -198,7 +200,7 @@ export default function AdminDashboard() {
               </div>
             ) : !bookings || bookings.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground">
-                {isDesignatedAdmin && !adminRole 
+                {isMasterAdminEmail && !adminRole 
                   ? "Admin record not initialized. Click 'Initialize Admin Record' to sync with database."
                   : "No bookings found in the system."}
               </div>
