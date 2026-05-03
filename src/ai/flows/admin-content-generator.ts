@@ -1,8 +1,7 @@
 'use server';
 /**
  * @fileOverview This file implements a Genkit flow for the AI-Powered Content Assistant.
- * It provides a function to generate engaging and descriptive text for room and tour listings
- * based on provided details, assisting administrators in creating appealing content.
+ * It provides a function to generate engaging and descriptive text for resort listings.
  *
  * - adminContentGenerator - A function that generates marketing copy for resort listings.
  * - AdminContentGeneratorInput - The input type for the adminContentGenerator function.
@@ -18,7 +17,7 @@ const AdminContentGeneratorInputSchema = z.object({
   name: z.string().optional().describe('The name of the room (if itemType is "room").'),
   title: z.string().optional().describe('The title of the tour (if itemType is "tour").'),
   capacity: z.number().optional().describe('The maximum guest capacity for the room.'),
-  price: z.number().optional().describe('The price of the room.'),
+  price: z.number().optional().describe('The price of the listing.'),
   pricePerPerson: z.number().optional().describe('The price per person for the tour.'),
   duration: z.string().optional().describe('The duration of the tour (e.g., "4 hours", "full day").'),
   existingDescription: z.string().optional().describe('Any existing descriptive text to elaborate on.'),
@@ -42,7 +41,25 @@ const adminContentPrompt = ai.definePrompt({
   name: 'adminContentGeneratorPrompt',
   input: {schema: AdminContentGeneratorInputSchema},
   output: {schema: AdminContentGeneratorOutputSchema},
-  prompt: `You are an expert marketing copywriter for a luxurious and eco-friendly beach resort named Balatasan Beach Resort. Your task is to generate engaging and descriptive text for either a room listing or a tour package. The goal is to highlight its unique features and attract potential guests.\n\nHere are the details:\n\nItem Type: {{{itemType}}}\n{{#if name}}Room Name: {{{name}}}{{/if}}\n{{#if title}}Tour Title: {{{title}}}{{/if}}\n{{#if capacity}}Capacity: {{{capacity}}} guests{{/if}}\n{{#if price}}Price: {{{price}}}{{/if}}\n{{#if pricePerPerson}}Price per person: {{{pricePerPerson}}}{{/if}}\n{{#if duration}}Duration: {{{duration}}}{{/if}}\n{{#if existingDescription}}Existing Description: {{{existingDescription}}}{{/if}}\n{{#if keyFeatures}}Key Features/Highlights:\n{{#each keyFeatures}} - {{{this}}}\n{{/each}}\n{{/if}}\n\nPlease write a compelling and concise description, focusing on the experience and benefits for the guest. Use an enthusiastic and inviting tone. Ensure the output is formatted as a JSON object with a single field 'generatedText' containing the description.`
+  prompt: `You are an expert marketing copywriter for Balatasan Beach Resort. 
+Generate an engaging and descriptive text for a {{itemType}}.
+
+Details:
+{{#if name}}Name: {{{name}}}{{/if}}
+{{#if title}}Title: {{{title}}}{{/if}}
+{{#if capacity}}Capacity: {{{capacity}}} guests{{/if}}
+{{#if price}}Price: ₱{{{price}}}{{/if}}
+{{#if pricePerPerson}}Price per person: ₱{{{pricePerPerson}}}{{/if}}
+{{#if duration}}Duration: {{{duration}}}{{/if}}
+{{#if existingDescription}}Base Description: {{{existingDescription}}}{{/if}}
+{{#if keyFeatures}}
+Highlights:
+{{#each keyFeatures}}
+- {{{this}}}
+{{/each}}
+{{/if}}
+
+Write a compelling, enthusiastic, and concise description that highlights the guest experience and the unique tropical atmosphere of Bulalacao.`,
 });
 
 // Genkit Flow Definition
