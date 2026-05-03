@@ -82,7 +82,6 @@ export default function AdminInventoryPage() {
           title: "Aslom Island Hopping",
           name: "Aslom Island Hopping",
           category: "island-hopping",
-          price: 1500,
           pricePerPerson: 1000, 
           duration: "Full Day",
           imageUrl: "https://lakbay-v3.poggerss.com/places/111/gallery/20251210065541_76f0db3b.jpg",
@@ -93,7 +92,6 @@ export default function AdminInventoryPage() {
           title: "Water activity splash",
           name: "Water activity splash",
           category: "water-activities",
-          price: 1800,
           pricePerPerson: 1000, 
           duration: "4 Hours",
           imageUrl: PlaceHolderImages.find(img => img.id === "water-activity")?.imageUrl || "",
@@ -117,15 +115,28 @@ export default function AdminInventoryPage() {
   const handleSave = () => {
     if (!firestore || !formData.name) return;
     
-    const collectionName = activeTab === "rooms" ? "rooms" : "tours";
+    const isRoom = activeTab === "rooms";
+    const collectionName = isRoom ? "rooms" : "tours";
     const collectionRef = collection(firestore, collectionName);
     
+    const numericPrice = Number(formData.price) || 0;
+    
+    // Distinguish between per-room price and per-person price
+    const priceData = isRoom 
+      ? { price: numericPrice } 
+      : { pricePerPerson: numericPrice };
+
     const data = {
       ...formData,
-      price: Number(formData.price) || 0,
+      ...priceData,
       category: activeTab,
       keyFeatures: formData.keyFeatures.split(",").map(f => f.trim()).filter(f => f !== "")
     };
+
+    // Remove the generic 'price' field if we are saving a tour to avoid confusion
+    if (!isRoom) {
+      delete (data as any).price;
+    }
 
     if (formData.id) {
       const docRef = doc(firestore, collectionName, formData.id);
@@ -140,7 +151,8 @@ export default function AdminInventoryPage() {
 
   const handleDelete = (id: string) => {
     if (!firestore) return;
-    const collectionName = activeTab === "rooms" ? "rooms" : "tours";
+    const isRoom = activeTab === "rooms";
+    const collectionName = isRoom ? "rooms" : "tours";
     const docRef = doc(firestore, collectionName, id);
     deleteDocumentNonBlocking(docRef);
     toast({ title: "Deleted", description: "Item removed from inventory." });
@@ -241,7 +253,7 @@ export default function AdminInventoryPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-sm font-medium">Base Price (₱)</label>
+                      <label className="text-sm font-medium">{activeTab === "rooms" ? "Cottage Rate" : "Price Per Person"} (₱)</label>
                       <Input 
                         type="number" 
                         placeholder="" 
@@ -307,7 +319,7 @@ export default function AdminInventoryPage() {
                         <span className="text-sm font-medium truncate max-w-[150px]">
                           {item.name || item.title}
                         </span>
-                        <span className="text-xs text-muted-foreground">₱{item.price || item.pricePerPerson}</span>
+                        <span className="text-xs text-muted-foreground">₱{item.pricePerPerson || item.price}</span>
                       </div>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <Button 
@@ -318,13 +330,13 @@ export default function AdminInventoryPage() {
                             id: item.id,
                             name: item.name || item.title || "",
                             capacity: item.capacity?.toString() || "",
-                            price: item.price?.toString() || item.pricePerPerson?.toString() || "",
+                            price: (item.pricePerPerson || item.price)?.toString() || "",
                             description: item.description || "",
                             keyFeatures: Array.isArray(item.keyFeatures) ? item.keyFeatures.join(", ") : "",
                             imageUrl: item.imageUrl || ""
                           })}
                         >
-                          <Eye className="h-3.5 w-3.5 text-blue-500" />
+                          <Eye className="h-3.5 w-3.5 text-primary" />
                         </Button>
                         <Button 
                           variant="ghost" 
