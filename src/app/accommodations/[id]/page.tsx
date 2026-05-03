@@ -214,11 +214,11 @@ export default function RoomDetailsPage({ params }: { params: Promise<{ id: stri
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1 ml-1">
+                      <label className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1 ml-1 mb-1">
                         <Users className="h-3 w-3" /> Guests
                       </label>
                       <Select value={guests} onValueChange={setGuests}>
-                        <SelectTrigger className="w-full h-12 font-semibold rounded-xl bg-background/50 border-primary/20 focus:ring-primary">
+                        <SelectTrigger className="w-full h-12 font-semibold rounded-2xl bg-background/50 border-2 border-primary/50 focus:ring-primary focus:border-primary px-4">
                           <SelectValue placeholder="How many guests?" />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-primary/10 shadow-xl">
