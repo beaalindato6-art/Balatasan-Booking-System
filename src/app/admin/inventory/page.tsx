@@ -9,20 +9,33 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Wand2, Loader2, Save, Trash2, Image as ImageIcon, Eye, Database } from "lucide-react";
+import { Plus, Wand2, Loader2, Save, Trash2, Image as ImageIcon, Eye, Database, ShieldAlert } from "lucide-react";
 import { adminContentGenerator } from "@/ai/flows/admin-content-generator";
 import { useToast } from "@/hooks/use-toast";
-import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase";
+import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking, setDocumentNonBlocking, useUser, useDoc } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import Link from "next/link";
 
 export default function AdminInventoryPage() {
   const { toast } = useToast();
   const firestore = useFirestore();
+  const { user, isUserLoading } = useUser();
   const [activeTab, setActiveTab] = useState("rooms");
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
   
+  // Check for admin role document
+  const adminDocRef = useMemoFirebase(() => 
+    (firestore && user) ? doc(firestore, "roles_admin", user.uid) : null, 
+    [firestore, user]
+  );
+  
+  const { data: adminRole, isLoading: isAdminRoleLoading } = useDoc(adminDocRef);
+  
+  const isMasterAdminEmail = user?.email?.toLowerCase() === "admin@gmail.com";
+  const hasAdminRecord = !!adminRole;
+
   // Inventory form state
   const [formData, setFormData] = useState({
     id: "",
@@ -154,6 +167,73 @@ export default function AdminInventoryPage() {
     deleteDocumentNonBlocking(docRef);
     toast({ title: "Deleted", description: "Item removed from inventory." });
   };
+
+  if (isUserLoading || isAdminRoleLoading) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <Navbar />
+        <main className="flex-grow flex items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!isMasterAdminEmail && !hasAdminRecord) {
+    return (
+      <div className="flex min-h-screen flex-col bg-secondary/10">
+        <Navbar />
+        <main className="flex-grow flex items-center justify-center p-4">
+          <Card className="max-w-md text-center border-none shadow-xl">
+            <CardHeader>
+              <div className="mx-auto bg-destructive/10 p-4 rounded-full w-fit mb-4">
+                <ShieldAlert className="h-12 w-12 text-destructive" />
+              </div>
+              <CardTitle>Access Restricted</CardTitle>
+              <CardDescription>
+                You do not have administrative privileges to manage inventory.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Link href="/">
+                <Button>Return Home</Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  // Master admin who hasn't initialized should go to dashboard first
+  if (isMasterAdminEmail && !hasAdminRecord) {
+    return (
+      <div className="flex min-h-screen flex-col bg-secondary/10">
+        <Navbar />
+        <main className="flex-grow flex items-center justify-center p-4">
+          <Card className="max-w-md text-center border-none shadow-xl">
+            <CardHeader>
+              <div className="mx-auto bg-primary/10 p-4 rounded-full w-fit mb-4">
+                <ShieldAlert className="h-12 w-12 text-primary" />
+              </div>
+              <CardTitle>Setup Required</CardTitle>
+              <CardDescription>
+                Please initialize your admin record in the dashboard before managing inventory.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Link href="/admin/dashboard">
+                <Button className="w-full">Go to Dashboard</Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   const items = activeTab === "rooms" ? rooms : tours;
 
