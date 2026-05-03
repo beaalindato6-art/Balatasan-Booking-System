@@ -14,7 +14,10 @@ import {
   Check,
   X,
   Loader2,
-  ShieldAlert
+  ShieldAlert,
+  User,
+  MapPin,
+  Wallet
 } from "lucide-react";
 import { 
   Table, 
@@ -34,6 +37,7 @@ import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking
 import { collectionGroup, query, doc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useMemo } from "react";
+import { cn } from "@/lib/utils";
 
 export default function AdminDashboard() {
   const firestore = useFirestore();
@@ -57,7 +61,6 @@ export default function AdminDashboard() {
 
   const bookingsQuery = useMemoFirebase(() => {
     if (!firestore || !user || !canLoadData) return null;
-    // Removed orderBy to avoid missing index errors which manifest as permission denied
     return query(collectionGroup(firestore, "bookings"));
   }, [firestore, user, canLoadData]);
 
@@ -114,21 +117,21 @@ export default function AdminDashboard() {
 
   if (!isMasterAdminEmail && !hasAdminRecord) {
     return (
-      <div className="flex min-h-screen flex-col bg-secondary/10">
+      <div className="flex min-h-screen flex-col bg-slate-50">
         <Navbar />
         <main className="flex-grow flex items-center justify-center p-4">
-          <Card className="max-w-md text-center border-none shadow-xl">
-            <CardHeader>
-              <div className="mx-auto bg-destructive/10 p-4 rounded-full w-fit mb-4">
+          <Card className="max-w-md text-center border-none shadow-2xl rounded-3xl overflow-hidden">
+            <CardHeader className="pt-10 pb-6">
+              <div className="mx-auto bg-destructive/10 p-6 rounded-full w-fit mb-4">
                 <ShieldAlert className="h-12 w-12 text-destructive" />
               </div>
-              <CardTitle>Access Restricted</CardTitle>
-              <CardDescription>
-                You do not have administrative privileges to view this page.
+              <CardTitle className="text-2xl font-headline font-bold">Access Restricted</CardTitle>
+              <CardDescription className="text-base px-4">
+                You do not have administrative privileges to view this page. Please contact the system administrator.
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <Button onClick={() => window.location.href = '/'}>Return Home</Button>
+            <CardContent className="pb-10">
+              <Button onClick={() => window.location.href = '/'} className="px-8 rounded-full">Return Home</Button>
             </CardContent>
           </Card>
         </main>
@@ -139,24 +142,24 @@ export default function AdminDashboard() {
 
   if (isMasterAdminEmail && !hasAdminRecord) {
     return (
-      <div className="flex min-h-screen flex-col bg-secondary/10">
+      <div className="flex min-h-screen flex-col bg-slate-50">
         <Navbar />
         <main className="flex-grow flex items-center justify-center p-4">
-          <Card className="max-w-md text-center border-none shadow-xl">
-            <CardHeader>
-              <div className="mx-auto bg-primary/10 p-4 rounded-full w-fit mb-4">
+          <Card className="max-w-md text-center border-none shadow-2xl rounded-3xl overflow-hidden">
+            <CardHeader className="pt-10 pb-6">
+              <div className="mx-auto bg-primary/10 p-6 rounded-full w-fit mb-4">
                 <ShieldAlert className="h-12 w-12 text-primary" />
               </div>
-              <CardTitle>Admin Setup Required</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-2xl font-headline font-bold">Admin Setup Required</CardTitle>
+              <CardDescription className="text-base">
                 Welcome, {user?.email}. To access global data, you must first initialize your admin record.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pb-10 px-8">
               <Button 
                 onClick={handleInitializeAdmin} 
                 disabled={isInitializing}
-                className="w-full"
+                className="w-full rounded-full h-12 text-lg font-bold"
               >
                 {isInitializing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                 Initialize Admin Record
@@ -170,38 +173,54 @@ export default function AdminDashboard() {
   }
 
   const stats = [
-    { label: "Total Bookings", value: bookings.length.toString(), icon: CalendarIcon, color: "text-blue-500", bg: "bg-blue-50" },
-    { label: "Pending", value: bookings.filter(b => b.status === "Pending").length.toString(), icon: Clock, color: "text-yellow-500", bg: "bg-yellow-50" },
-    { label: "Confirmed", value: bookings.filter(b => b.status === "Confirmed").length.toString(), icon: CheckCircle, color: "text-green-500", bg: "bg-green-50" },
+    { label: "Total Bookings", value: bookings.length.toString(), icon: CalendarIcon, color: "text-blue-600", bg: "bg-blue-50" },
+    { label: "Pending", value: bookings.filter(b => b.status === "Pending Payment").length.toString(), icon: Clock, color: "text-amber-600", bg: "bg-amber-50" },
+    { label: "Confirmed", value: bookings.filter(b => b.status === "Confirmed").length.toString(), icon: CheckCircle, color: "text-emerald-600", bg: "bg-emerald-50" },
     { 
       label: "Revenue", 
       value: `₱${bookings.reduce((acc, b) => acc + (b.totalPrice || 0), 0).toLocaleString()}`, 
       icon: TrendingUp, 
       color: "text-primary", 
-      bg: "bg-primary/5" 
+      bg: "bg-primary/10" 
     },
   ];
 
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'Confirmed': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
+      case 'Pending Payment': return 'bg-amber-100 text-amber-700 border-amber-200';
+      case 'Cancelled': return 'bg-rose-100 text-rose-700 border-rose-200';
+      default: return 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+  }
+
   return (
-    <div className="flex min-h-screen flex-col bg-secondary/10">
+    <div className="flex min-h-screen flex-col bg-[#F8FBFB]">
       <Navbar />
-      <main className="flex-grow container mx-auto py-10 px-4 space-y-8">
-        <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">Admin Dashboard</h1>
-          <p className="text-muted-foreground">Monitor resort bookings and performance in real-time.</p>
+      <main className="flex-grow container mx-auto py-12 px-4 space-y-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-4xl font-headline font-bold text-slate-900 tracking-tight">Admin Dashboard</h1>
+            <p className="text-slate-500 font-medium">Manage reservations and monitor resort growth.</p>
+          </div>
+          <div className="flex gap-2">
+             <Button variant="outline" className="rounded-full bg-white border-slate-200 text-slate-600 font-semibold shadow-sm">
+                Export Data
+             </Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {stats.map((stat, i) => (
-            <Card key={i} className="border-none shadow-sm">
+            <Card key={i} className="border-none shadow-xl shadow-slate-200/50 rounded-2xl overflow-hidden bg-white group hover:scale-[1.02] transition-transform duration-300">
               <CardContent className="pt-6">
-                <div className="flex items-center gap-4">
-                  <div className={`p-3 rounded-xl ${stat.bg}`}>
-                    <stat.icon className={`h-6 w-6 ${stat.color}`} />
+                <div className="flex items-center gap-5">
+                  <div className={cn("p-4 rounded-2xl transition-colors duration-300", stat.bg)}>
+                    <stat.icon className={cn("h-7 w-7", stat.color)} />
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">{stat.label}</p>
-                    <p className="text-2xl font-bold">{stat.value}</p>
+                    <p className="text-sm font-bold text-slate-400 uppercase tracking-wider">{stat.label}</p>
+                    <p className="text-3xl font-bold text-slate-900">{stat.value}</p>
                   </div>
                 </div>
               </CardContent>
@@ -209,61 +228,101 @@ export default function AdminDashboard() {
           ))}
         </div>
 
-        <Card className="border-none shadow-sm">
-          <CardHeader>
-            <CardTitle>Global Reservations</CardTitle>
-            <CardDescription>Manage guest booking requests across all users.</CardDescription>
+        <Card className="border-none shadow-2xl shadow-slate-200/50 rounded-3xl overflow-hidden bg-white">
+          <CardHeader className="p-8 border-b border-slate-50 flex flex-row items-center justify-between">
+            <div className="space-y-1">
+              <CardTitle className="text-2xl font-headline font-bold text-slate-900">Recent Reservations</CardTitle>
+              <CardDescription className="text-slate-500 text-base">A complete list of guest activities and booking status.</CardDescription>
+            </div>
+            <div className="bg-primary/5 px-4 py-2 rounded-xl flex items-center gap-2">
+              <Wallet className="h-4 w-4 text-primary" />
+              <span className="text-sm font-bold text-primary">Live Updates</span>
+            </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             {isBookingsLoading ? (
-              <div className="flex justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <div className="flex justify-center py-24">
+                <Loader2 className="h-10 w-10 animate-spin text-primary opacity-50" />
               </div>
             ) : bookings.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">
-                No bookings found in the system.
+              <div className="text-center py-24 text-slate-400 italic">
+                No bookings found in the system yet.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Guest</TableHead>
-                      <TableHead>Item</TableHead>
-                      <TableHead>Dates</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Amount</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                  <TableHeader className="bg-slate-50/50">
+                    <TableRow className="border-none">
+                      <TableHead className="px-8 py-5 font-bold text-slate-400 uppercase tracking-widest text-[11px]">Guest Details</TableHead>
+                      <TableHead className="py-5 font-bold text-slate-400 uppercase tracking-widest text-[11px]">Experience</TableHead>
+                      <TableHead className="py-5 font-bold text-slate-400 uppercase tracking-widest text-[11px]">Booking Dates</TableHead>
+                      <TableHead className="py-5 font-bold text-slate-400 uppercase tracking-widest text-[11px]">Status</TableHead>
+                      <TableHead className="py-5 font-bold text-slate-400 uppercase tracking-widest text-[11px]">Amount</TableHead>
+                      <TableHead className="pr-8 py-5 text-right font-bold text-slate-400 uppercase tracking-widest text-[11px]">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {bookings.map((booking) => (
-                      <TableRow key={booking.id}>
-                        <TableCell>
-                          <div className="font-medium">{booking.guestName}</div>
-                          <div className="text-xs text-muted-foreground">{booking.contactNumber}</div>
+                      <TableRow key={booking.id} className="hover:bg-slate-50/40 transition-colors border-slate-50 group">
+                        <TableCell className="px-8 py-6">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                              <User className="h-5 w-5" />
+                            </div>
+                            <div>
+                              <div className="font-bold text-slate-900">{booking.guestName}</div>
+                              <div className="text-xs text-slate-400 font-medium">{booking.contactNumber || "No contact provided"}</div>
+                            </div>
+                          </div>
                         </TableCell>
-                        <TableCell>{booking.itemName}</TableCell>
-                        <TableCell className="text-xs">{booking.startDate} to {booking.endDate}</TableCell>
-                        <TableCell>
+                        <TableCell className="py-6">
+                           <div className="flex items-center gap-2">
+                              <MapPin className="h-3.5 w-3.5 text-primary/50" />
+                              <span className="font-semibold text-slate-700">{booking.itemName}</span>
+                           </div>
+                        </TableCell>
+                        <TableCell className="py-6">
+                          <div className="flex flex-col gap-0.5">
+                             <div className="text-[13px] font-bold text-slate-700">{booking.startDate}</div>
+                             {booking.endDate !== booking.startDate && (
+                               <div className="text-[11px] text-slate-400 font-medium italic">to {booking.endDate}</div>
+                             )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="py-6">
                           <Badge 
-                            variant={booking.status === "Confirmed" ? "default" : booking.status === "Pending" ? "secondary" : "destructive"}
+                            className={cn(
+                              "px-3 py-1 rounded-full text-[11px] font-bold border shadow-sm",
+                              getStatusColor(booking.status)
+                            )}
                           >
                             {booking.status}
                           </Badge>
                         </TableCell>
-                        <TableCell className="font-bold text-primary">₱{booking.totalPrice?.toLocaleString()}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="py-6">
+                          <div className="font-headline font-bold text-primary text-lg">
+                            ₱{booking.totalPrice?.toLocaleString()}
+                          </div>
+                        </TableCell>
+                        <TableCell className="pr-8 py-6 text-right">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon"><MoreVertical className="h-4 w-4" /></Button>
+                              <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full hover:bg-slate-100"><MoreVertical className="h-4 w-4" /></Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => updateStatus(booking.userId, booking.id, "Confirmed")}>
-                                <Check className="mr-2 h-4 w-4 text-green-600" /> Confirm
+                            <DropdownMenuContent align="end" className="rounded-xl border-slate-100 shadow-xl p-2 min-w-[160px]">
+                              <DropdownMenuItem 
+                                onClick={() => updateStatus(booking.userId, booking.id, "Confirmed")}
+                                className="rounded-lg py-2.5 cursor-pointer"
+                              >
+                                <Check className="mr-3 h-4 w-4 text-emerald-600" /> 
+                                <span className="font-semibold">Confirm Booking</span>
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => updateStatus(booking.userId, booking.id, "Cancelled")}>
-                                <X className="mr-2 h-4 w-4 text-destructive" /> Cancel
+                              <DropdownMenuItem 
+                                onClick={() => updateStatus(booking.userId, booking.id, "Cancelled")}
+                                className="rounded-lg py-2.5 cursor-pointer text-rose-600 focus:bg-rose-50 focus:text-rose-600"
+                              >
+                                <X className="mr-3 h-4 w-4" /> 
+                                <span className="font-semibold">Cancel Request</span>
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
