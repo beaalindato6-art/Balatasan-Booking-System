@@ -4,13 +4,11 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { TourCard } from "@/components/tour-card";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Search, Map, Calendar, Compass, Loader2 } from "lucide-react";
+import { Search, Compass, Loader2 } from "lucide-react";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
-import Link from "next/link";
 
 export default function ToursPage() {
   const { user, isUserLoading } = useUser();
@@ -73,21 +71,10 @@ export default function ToursPage() {
         </section>
 
         <section className="border-y bg-background py-4 sticky top-16 z-40">
-          <div className="container mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="relative w-full md:w-96">
+          <div className="container mx-auto px-4 flex items-center justify-center">
+            <div className="relative w-full max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input placeholder="Search experiences..." className="pl-10" />
-            </div>
-            <div className="flex gap-4 items-center">
-              <Link href="/tours">
-                <Button variant={!activeCategory ? "default" : "ghost"} size="sm">All</Button>
-              </Link>
-              <Link href="/tours?category=island-hopping">
-                <Button variant={activeCategory === "island-hopping" ? "default" : "ghost"} size="sm">Island Hopping</Button>
-              </Link>
-              <Link href="/tours?category=water-activities">
-                <Button variant={activeCategory === "water-activities" ? "default" : "ghost"} size="sm">Water Activities</Button>
-              </Link>
             </div>
           </div>
         </section>
@@ -149,7 +136,6 @@ export default function ToursPage() {
             <p className="text-muted-foreground">
               Talk to our local guides to customize your own Mindoro adventure. We can combine multiple tours or create a unique itinerary just for you.
             </p>
-            <Button size="lg" className="rounded-full px-8">Contact Our Guides</Button>
           </div>
         </section>
       </main>
