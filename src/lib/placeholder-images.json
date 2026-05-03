@@ -2,9 +2,9 @@
   "placeholderImages": [
     {
       "id": "hero-beach",
-      "description": "Aerial view of a pristine tropical beach with turquoise water",
-      "imageUrl": "https://picsum.photos/seed/balatasan-paradise/1200/600",
-      "imageHint": "tropical beach"
+      "description": "Aerial view of Balatasan beach with clear turquoise water and white sand",
+      "imageUrl": "https://picsum.photos/seed/balatasan-aerial/1920/1080",
+      "imageHint": "aerial beach"
     },
     {
       "id": "cottage-glamping",
