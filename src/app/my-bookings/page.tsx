@@ -1,16 +1,18 @@
+
 "use client";
 
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
-import { useUser, useCollection, useMemoFirebase, useFirestore } from "@/firebase";
-import { collection, query, orderBy } from "firebase/firestore";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { useUser, useCollection, useMemoFirebase, useFirestore, updateDocumentNonBlocking } from "@/firebase";
+import { collection, query, orderBy, doc } from "firebase/firestore";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, MapPin, Loader2, ShoppingBag, ChevronRight, CreditCard, Clock } from "lucide-react";
+import { Calendar, Loader2, ShoppingBag, ChevronRight, CreditCard, Clock, Image as ImageIcon, CheckCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 
 export default function MyBookingsPage() {
   const { user, isUserLoading } = useUser();
@@ -32,6 +34,19 @@ export default function MyBookingsPage() {
   }, [firestore, user]);
 
   const { data: bookings, isLoading: isBookingsLoading } = useCollection(bookingsQuery);
+
+  const handleFileUpload = (bookingId: string, event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!firestore || !user || !event.target.files?.[0]) return;
+    
+    const file = event.target.files[0];
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64String = reader.result as string;
+      const bookingRef = doc(firestore, "users", user.uid, "bookings", bookingId);
+      updateDocumentNonBlocking(bookingRef, { paymentImageUrl: base64String });
+    };
+    reader.readAsDataURL(file);
+  };
 
   if (isUserLoading || (user && isBookingsLoading)) {
     return (
@@ -64,10 +79,10 @@ export default function MyBookingsPage() {
                   <ShoppingBag className="h-10 w-10 text-primary" />
                 </div>
                 <div className="space-y-2">
-                  <CardTitle className="text-2xl">No bookings found</CardTitle>
-                  <CardDescription className="max-w-xs mx-auto">
+                  <h3 className="text-2xl font-bold">No bookings found</h3>
+                  <p className="text-muted-foreground max-w-xs mx-auto">
                     You haven't made any reservations yet. Explore our tropical cottages and island tours!
-                  </CardDescription>
+                  </p>
                 </div>
                 <div className="flex gap-4 pt-4">
                   <Link href="/accommodations">
@@ -82,64 +97,101 @@ export default function MyBookingsPage() {
           ) : (
             <div className="grid gap-6">
               {bookings.map((booking: any) => (
-                <Card key={booking.id} className="overflow-hidden border-none shadow-sm hover:shadow-md transition-shadow">
-                  <CardContent className="p-0">
-                    <div className="flex flex-col md:flex-row">
-                      <div className="p-6 flex-grow space-y-4">
-                        <div className="flex justify-between items-start">
-                          <div className="space-y-1">
-                            <Badge variant={
-                              booking.status === "Confirmed" ? "default" : 
-                              booking.status === "Pending Payment" ? "secondary" : 
-                              booking.status === "Cancelled" ? "destructive" : "outline"
-                            } className="mb-2">
-                              {booking.status}
-                            </Badge>
-                            <h3 className="text-xl font-bold font-headline">{booking.itemName}</h3>
-                            <p className="text-xs text-muted-foreground">Ref: {booking.id.slice(0, 8).toUpperCase()}</p>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-sm text-muted-foreground">Total Price</p>
-                            <p className="text-xl font-bold text-primary">₱{booking.totalPrice?.toLocaleString()}</p>
-                          </div>
+                <Card key={booking.id} className="overflow-hidden border-none shadow-sm bg-white rounded-2xl">
+                  <CardContent className="p-0 flex flex-col md:flex-row">
+                    <div className="p-8 flex-grow space-y-6">
+                      <div className="flex justify-between items-start">
+                        <div className="space-y-1">
+                          <Badge variant="outline" className="bg-primary/10 text-primary border-none font-semibold mb-2 px-3 py-1 rounded-full">
+                            {booking.status}
+                          </Badge>
+                          <h3 className="text-2xl font-bold font-headline text-foreground">{booking.itemName}</h3>
+                          <p className="text-xs text-muted-foreground uppercase tracking-wider">Ref: {booking.id.slice(0, 8).toUpperCase()}</p>
                         </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                          <div className="flex items-center gap-3 text-sm">
-                            <div className="bg-primary/10 p-2 rounded-lg">
-                              <Calendar className="h-4 w-4 text-primary" />
-                            </div>
-                            <div>
-                              <p className="font-semibold">Date</p>
-                              <p className="text-muted-foreground">{booking.startDate} {booking.endDate !== booking.startDate ? `to ${booking.endDate}` : ''}</p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-3 text-sm">
-                            <div className="bg-primary/10 p-2 rounded-lg">
-                              <Clock className="h-4 w-4 text-primary" />
-                            </div>
-                            <div>
-                              <p className="font-semibold">Guests</p>
-                              <p className="text-muted-foreground">{booking.guestCount} {booking.guestCount === 1 ? 'Person' : 'People'}</p>
-                            </div>
-                          </div>
+                        <div className="text-right">
+                          <p className="text-xs font-semibold text-muted-foreground uppercase">Total Price</p>
+                          <p className="text-2xl font-bold text-primary">₱{booking.totalPrice?.toLocaleString()}</p>
                         </div>
-
-                        {booking.status === "Pending Payment" && (
-                          <div className="mt-4 p-4 bg-yellow-50 rounded-xl border border-yellow-100 space-y-2">
-                            <p className="text-xs font-bold text-yellow-800 flex items-center gap-1 uppercase tracking-wider">
-                              <CreditCard className="h-3 w-3" /> Action Required: Payment
-                            </p>
-                            <p className="text-[11px] text-yellow-700 leading-relaxed">
-                              Send your payment to <strong>G-Cash: 0912-345-6789 (Balatasan Resort)</strong>. After paying, please message us on Facebook or call +63 912 345 6789 with your Reference ID to confirm.
-                            </p>
-                          </div>
-                        )}
                       </div>
-                      <div className="p-6 flex items-center justify-center border-t md:border-t-0 md:border-l bg-white/50">
-                        <button className="flex items-center gap-1 text-sm font-semibold text-foreground hover:text-primary transition-colors">
-                          View Details <ChevronRight className="h-4 w-4" />
-                        </button>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                        <div className="flex items-center gap-4">
+                          <div className="bg-primary/5 p-3 rounded-2xl">
+                            <Calendar className="h-5 w-5 text-primary" />
+                          </div>
+                          <div className="space-y-0.5">
+                            <p className="text-sm font-bold text-foreground">Date</p>
+                            <p className="text-sm text-muted-foreground">{booking.startDate} {booking.endDate !== booking.startDate ? `to ${booking.endDate}` : ''}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                          <div className="bg-primary/5 p-3 rounded-2xl">
+                            <Clock className="h-5 w-5 text-primary" />
+                          </div>
+                          <div className="space-y-0.5">
+                            <p className="text-sm font-bold text-foreground">Guests</p>
+                            <p className="text-sm text-muted-foreground">{booking.guestCount} {booking.guestCount === 1 ? 'Person' : 'People'}</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {booking.status === "Pending Payment" && (
+                        <div className="p-5 bg-amber-50 rounded-2xl border border-amber-100 space-y-3">
+                          <div className="flex items-center gap-2 text-xs font-bold text-amber-800 uppercase tracking-widest">
+                            <CreditCard className="h-4 w-4" /> 
+                            Action Required: Payment
+                          </div>
+                          <p className="text-xs text-amber-700 leading-relaxed font-medium">
+                            Send your payment to <strong>G-Cash: 0912-345-6789 (Balatasan Resort)</strong>. After paying, please message us on Facebook or call +63 912 345 6789 with your Reference ID to confirm.
+                          </p>
+                          
+                          <div className="pt-2 flex flex-col sm:flex-row gap-4">
+                            <div className="relative">
+                              <input 
+                                type="file" 
+                                id={`payment-${booking.id}`} 
+                                className="hidden" 
+                                accept="image/*"
+                                onChange={(e) => handleFileUpload(booking.id, e)}
+                              />
+                              <label 
+                                htmlFor={`payment-${booking.id}`}
+                                className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-amber-200 rounded-xl text-xs font-bold text-amber-800 cursor-pointer hover:bg-amber-100 transition-colors shadow-sm"
+                              >
+                                <ImageIcon className="h-4 w-4" />
+                                {booking.paymentImageUrl ? "Update Proof of Payment" : "Upload Proof of Payment"}
+                              </label>
+                            </div>
+                            
+                            {booking.paymentImageUrl && (
+                              <div className="flex items-center gap-2 text-xs font-bold text-green-700">
+                                <CheckCircle className="h-4 w-4" />
+                                Proof of payment uploaded
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {booking.paymentImageUrl && (
+                        <div className="space-y-2">
+                          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Your Proof of Payment</p>
+                          <div className="relative w-full max-w-[200px] aspect-[3/4] rounded-xl overflow-hidden border shadow-sm">
+                            <Image 
+                              src={booking.paymentImageUrl} 
+                              alt="Proof of payment" 
+                              fill 
+                              className="object-cover"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="md:w-32 flex items-center justify-center border-t md:border-t-0 md:border-l border-secondary/20 bg-white group cursor-pointer hover:bg-secondary/5 transition-colors">
+                      <div className="flex flex-col items-center gap-2 py-8 px-4 text-center">
+                        <span className="text-sm font-bold text-foreground">View Details</span>
+                        <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
                       </div>
                     </div>
                   </CardContent>
